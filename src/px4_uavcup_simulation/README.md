@@ -13,6 +13,8 @@ machine. The adapter publishes standard ROS 2 `sensor_msgs/Image` and
 The bridge replaces its single pending frame on arrival and publishes the
 Gazebo world clock on `/uav/sim/clock`. The landing profile uses this clock
 to check capture freshness while retaining the original image header stamp.
+Both worlds share a 1280×960 down-camera model at 15 Hz with scaled intrinsics
+published through CameraInfo.
 
 The phase-2 `aruco_detector.sdf` world places a disarmed X500 on an invisible
 collision stand above a `DICT_5X5_50`, ID 0, 80 mm marker. The stand prevents

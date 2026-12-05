@@ -14,3 +14,11 @@
   detector-only setup and compare before/after.
 - [x] Check capture age in readiness and PID and regression-test an
   increasing backlog, pause, reset and duplicate poses.
+- [x] Update the shared Gazebo down-camera model to 1280×960 with 2× scaled
+  CameraInfo intrinsics and update asset tests.
+- [x] Verify 1280×960 rendered image size, CameraInfo and ID 0 detection in a
+  Gazebo detector-only run.
+- [ ] Diagnose intermittent QGC `MANUAL_CONTROL` rate loss in a paired,
+  disarmed QGC/PX4 60 s capture before repeating an operator flight.
+- [ ] Investigate PX4 SITL IMU timeout events independently of camera
+  resolution and QGC control-link loss.

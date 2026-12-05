@@ -13,6 +13,9 @@ adapter then take over only after each explicit service gate is invoked.
 
 ## Acceptance Criteria
 
+- The shared Gazebo down-camera model renders 1280×960 at the existing field
+  of view and publishes matching CameraInfo. Pi retains its calibrated profile.
+
 - A free-flight world starts the X500 on the ground away from the 80 mm ID 0
   target and contains no invisible detector stand.
 - QGroundControl can connect to PX4 SITL and remains the only documented path

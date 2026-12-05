@@ -14,3 +14,5 @@
    execute a controlled SITL landing when the environment permits.
 7. Measure simulation capture stamps at Gazebo, the bridge callback, and ROS.
    Keep one pending frame and add Gazebo-clock age checks to readiness/PID.
+8. Apply the benchmark's 1280×960 resolution to the shared Gazebo camera model.
+   Verify rendered image size, CameraInfo and ID 0 in a detector-only run.

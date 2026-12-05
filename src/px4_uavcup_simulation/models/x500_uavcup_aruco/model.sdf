@@ -39,8 +39,8 @@
           <camera_info_topic>/camera/down/camera_info</camera_info_topic>
           <horizontal_fov>1.1760</horizontal_fov>
           <image>
-            <width>640</width>
-            <height>480</height>
+            <width>1280</width>
+            <height>960</height>
             <format>R8G8B8</format>
             <anti_aliasing>4</anti_aliasing>
           </image>
@@ -51,7 +51,8 @@
           <!--
             Ogre2 in Gazebo Sim 8 does not support the Brown distortion pass.
             The simulator therefore uses an internally consistent pinhole
-            image and CameraInfo (D=0) while preserving the measured K below.
+            image and CameraInfo (D=0). The measured 640x480 K is scaled
+            by 2 in each pixel axis to preserve the same field of view.
             The real-camera profile keeps the measured IMX500 distortion.
           -->
           <lens>
@@ -60,10 +61,10 @@
             <cutoff_angle>1.5707</cutoff_angle>
             <env_texture_size>256</env_texture_size>
             <intrinsics>
-              <fx>480.125104</fx>
-              <fy>480.224260</fy>
-              <cx>320.272190</cx>
-              <cy>228.696135</cy>
+              <fx>960.250208</fx>
+              <fy>960.448520</fy>
+              <cx>640.544380</cx>
+              <cy>457.392270</cy>
               <s>0.0</s>
             </intrinsics>
           </lens>

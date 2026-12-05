@@ -21,8 +21,9 @@ def test_down_camera_matches_imx500_contract():
     assert sensor.findtext('topic') == '/camera/down/image_raw'
     assert sensor.findtext('camera/camera_info_topic') == (
         '/camera/down/camera_info')
-    assert sensor.findtext('camera/image/width') == '640'
-    assert sensor.findtext('camera/image/height') == '480'
+    assert sensor.findtext('camera/image/width') == '1280'
+    assert sensor.findtext('camera/image/height') == '960'
+    assert float(sensor.findtext('camera/horizontal_fov')) == 1.176
     assert float(sensor.findtext('update_rate')) == 15.0
     assert sensor.findtext('camera/optical_frame_id') == (
         'down_camera_optical_frame')
@@ -35,7 +36,7 @@ def test_down_camera_matches_imx500_contract():
     }
     for key, value in expected.items():
         actual = float(sensor.findtext(f'camera/lens/intrinsics/{key}'))
-        assert abs(actual - value) < 1e-6
+        assert abs(actual - 2 * value) < 1e-6
     assert sensor.find('camera/distortion') is None
 
     link = root.find(".//link[@name='down_camera_link']")
