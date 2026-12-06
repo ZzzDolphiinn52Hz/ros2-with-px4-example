@@ -1056,12 +1056,19 @@ tích lũy sai số quá mức của bộ điều khiển.
 \subsubsection{Điều khiển giảm độ cao}
 
 Bên cạnh việc căn chỉnh vị trí ngang, UAV
-cần điều chỉnh độ cao để tiếp cận bề mặt
-hạ cánh. Quá trình giảm độ cao chỉ được
-thực hiện khi sai lệch vị trí ngang nằm
-trong giới hạn cho phép.
+cần giảm độ cao để tiếp cận kiện hàng. Kênh độ
+cao không dùng PID đầy đủ mà là bộ điều khiển tỉ
+lệ có bão hòa, chỉ được phép hoạt động khi sai
+lệch ngang đủ nhỏ. Quá trình hạ cánh dùng hai
+marker: ID~0 trên bệ hạ cánh để tiếp cận và quan
+sát từ độ cao lớn, ID~1 dán trên kiện hàng để căn
+chỉnh chính xác ở tầm gần. Sau khi chốt vị trí
+ngang, UAV tiếp tục giảm độ cao đến khi chạm đất
+rồi giao cho chế độ \texttt{Land} của PX4.
 
-Độ lớn sai lệch vị trí ngang được xác định bởi:
+\paragraph{Sai lệch ngang và khoảng hở theo phương
+thẳng đứng.}
+Độ lớn sai lệch ngang được xác định bởi:
 
 \begin{equation}
 e_{xy}
@@ -1070,33 +1077,56 @@ e_{xy}
 \label{eq:landing_xy_distance}
 \end{equation}
 
-Với camera được lắp hướng xuống gần vuông
-góc với mặt phẳng marker, khoảng cách theo
-trục quang học $z_C$ có thể được sử dụng để
-ước lượng gần đúng độ cao tương đối của
-camera so với marker.
-
-Nếu $d_{CG}$ là khoảng cách theo phương
-thẳng đứng từ camera đến điểm tiếp xúc
-của cơ cấu gắp, khoảng hở tương đối của
-cơ cấu gắp được ước lượng bởi:
+Với camera hướng xuống gần vuông góc với mặt
+phẳng marker, khoảng cách theo trục quang học
+$z_C$ được dùng làm ước lượng độ cao tương đối
+của camera so với marker. Gọi $d_{CG}$ là
+khoảng cách thẳng đứng từ camera đến điểm
+tiếp xúc của cơ cấu gắp (đo được
+$d_{CG}=0{,}15$~m), khoảng hở của cơ cấu gắp
+là:
 
 \begin{equation}
-\hat{h}
+\hat{h}_{ArUco}
 =
 \max(0,z_C-d_{CG}).
 \label{eq:gripper_clearance_estimate}
 \end{equation}
 
-Biểu thức trên sử dụng giả thiết camera
-gần hướng thẳng xuống bề mặt hạ cánh.
-Khi UAV nghiêng đáng kể, cần xét đến
-hướng của trục quang học để xác định
-khoảng cách thẳng đứng chính xác.
+Biểu thức trên giả thiết camera gần hướng
+thẳng xuống; khi UAV nghiêng đáng kể cần xét
+thêm hướng của trục quang học. Nếu PX4 cung cấp
+khoảng cách tới mặt đất hợp lệ $h_{PX4}$
+(\texttt{dist\_bottom}), độ cao tiếp cận được lấy
+là giá trị lớn hơn giữa hai nguồn:
 
-Trong giai đoạn tiếp cận bằng thị giác,
-vận tốc theo phương thẳng đứng được xác
-định thông qua bộ điều khiển tỉ lệ:
+\begin{equation}
+\hat{h}
+=
+\begin{cases}
+\max\left(\hat{h}_{ArUco},h_{PX4}\right),
+& h_{PX4}\ \text{hợp lệ},\\[4pt]
+\hat{h}_{ArUco},
+& \text{ngược lại}.
+\end{cases}
+\label{eq:approach_height}
+\end{equation}
+
+Vì $\hat{h}_{ArUco}$ chỉ là khoảng hở so với mặt
+phẳng chứa marker và có thể bị ước lượng thấp
+hơn thực tế (marker nằm trên bệ cao hơn nền, hoặc
+pose có sai số), bộ điều khiển lấy giá trị lớn hơn
+giữa hai nguồn để không đánh giá UAV đã thấp khi
+thực tế còn cao.
+
+\paragraph{Giảm độ cao trong giai đoạn tiếp cận
+bằng thị giác.}
+Trong trạng thái \texttt{VISUAL\_APPROACH}, vận
+tốc thẳng đứng chỉ khác không khi
+$e_{xy}\leq e_{\mathrm{allow}}$; ngoài ngưỡng
+này UAV chỉ căn chỉnh theo phương ngang
+(trạng thái con \emph{aligning}, $v_z^{*}=0$).
+Khi đủ điều kiện, lệnh vận tốc là:
 
 \begin{equation}
 v_z^{*}
@@ -1104,46 +1134,87 @@ v_z^{*}
 \begin{cases}
 -\min\left(
 v_{z,\max},
-K_{p,z}\max(0,\hat{h}-h_{\mathrm{tr}})
+K_{p,z}\,\hat{h}
 \right),
-& e_{xy}\leq e_{\mathrm{allow}},\\[6pt]
+& e_{xy}\leq e_{\mathrm{allow}}
+\ \text{và}\ \hat{h}>0,\\[6pt]
 0,
-& e_{xy}>e_{\mathrm{allow}}.
+& \text{ngược lại}.
 \end{cases}
 \label{eq:landing_vertical_control}
 \end{equation}
 
 Trong đó:
 \begin{itemize}
-    \item $v_z^{*}$ là vận tốc điều khiển
-    theo trục thẳng đứng của hệ FLU.
-    
-    \item $v_{z,\max}$ là giới hạn tốc độ
-    giảm độ cao.
-    
-    \item $K_{p,z}$ là hệ số điều khiển
-    tỉ lệ theo phương thẳng đứng.
-    
-    \item $h_{\mathrm{tr}}$ là độ cao
-    chuyển tiếp sang giai đoạn hạ cánh cuối.
-    
-    \item $e_{\mathrm{allow}}$ là ngưỡng
-    sai lệch ngang cho phép để bắt đầu
-    giảm độ cao.
+    \item $v_z^{*}$ là vận tốc theo trục thẳng
+    đứng của hệ FLU; do trục $Z$ hướng lên nên
+    $v_z^{*}<0$ ứng với giảm độ cao.
+
+    \item $K_{p,z}=0{,}35$~s$^{-1}$ là hệ số tỉ lệ.
+
+    \item $e_{\mathrm{allow}}=0{,}15$~m là
+    ngưỡng sai lệch ngang cho phép giảm độ cao.
+
+    \item $v_{z,\max}$ là giới hạn tốc độ giảm,
+    phụ thuộc marker đang dùng: $0{,}10$~m/s với
+    ID~0 và $0{,}05$~m/s với ID~1 (chậm hơn vì
+    UAV đã ở tầm gần kiện hàng).
 \end{itemize}
 
-Do trục $Z$ của hệ FLU hướng lên trên,
-vận tốc $v_z^{*}<0$ tương ứng với chuyển
-động giảm độ cao của UAV.
+Vận tốc giảm tỉ lệ với độ cao còn lại $\hat{h}$
+nên giảm dần khi UAV tiến gần kiện hàng, đồng
+thời bị chặn trên bởi $v_{z,\max}$.
 
-Để tăng độ tin cậy trong quá trình hạ cánh,
-thông tin khoảng cách từ hệ thống thị giác
-có thể được kết hợp với dữ liệu độ cao
-tương đối do bộ điều khiển bay cung cấp.
-Khi dữ liệu khoảng cách bổ sung hợp lệ,
-hệ thống có thể sử dụng ước lượng bảo thủ
-hơn trước khi chuyển sang giai đoạn
-hạ cánh cuối.
+\paragraph{Chuyển từ marker ID~0 sang ID~1.}
+Marker ID~0 được dùng để tiếp cận từ độ cao lớn.
+Hệ thống chuyển mục tiêu sang ID~1 chỉ khi đồng
+thời thỏa mãn: khoảng cách camera--ID~0 không
+vượt $0{,}8$~m; ID~1 đã được thấy ở ít nhất 3
+khung hình mới liên tiếp; và dữ liệu ID~1 không
+cũ quá $0{,}35$~s. Sau khi chuyển, bộ điều khiển
+và trạng thái PID được khởi tạo lại để không mang
+sai lệch tích phân từ marker cũ sang marker mới.
+
+\paragraph{Điều kiện chốt vị trí ngang (latch).}
+Khi UAV đã đủ gần, vị trí ngang và hướng mũi
+được chốt để giữ ổn định trong lúc hạ cánh cuối.
+Điều kiện chốt phải được duy trì qua
+$N_{\mathrm{lock}}=5$ khung hình liên tiếp:
+marker đang dùng là ID~1, $z_C\leq 0{,}40$~m,
+$e_{xy}\leq 0{,}08$~m và
+$|e_\psi|\leq 0{,}12$~rad.
+
+Khi điều kiện được thỏa, bộ điều khiển gọi
+dịch vụ chốt XY/yaw của cầu nối PX4
+(\texttt{latch\_xy\_yaw}). Nếu dịch vụ không sẵn
+sàng, bị từ chối hoặc quá thời gian ($1$~s), hệ
+thống chuyển sang \texttt{ABORT}. Ngay sau khi
+chốt còn kiểm tra lại ID~1 vẫn còn mới và cổng
+căn chỉnh vẫn thỏa; nếu không, hệ thống hủy.
+
+\paragraph{Hạ cánh cuối.}
+Sau khi chốt (trạng thái
+\texttt{VISUAL\_FINAL\_DESCENT}), kênh ngang và
+yaw do bộ điều khiển bay giữ, UAV tiếp tục giảm
+độ cao với vận tốc cố định $0{,}05$~m/s. Các
+phép đo ID~1 sau thời điểm này chỉ được ghi nhận
+như cơ sở phủ quyết khi UAV còn trên không, không
+tham gia điều khiển ngang. Hệ thống yêu cầu PX4
+chuyển sang chế độ \texttt{Land} khi PX4 báo
+\texttt{ground\_contact}, hoặc khi có bằng chứng
+giảm độ cao bị chặn kéo dài (UAV không còn đi
+xuống dù vẫn có lệnh giảm). Nếu sau $30$~s vẫn
+không có bằng chứng chạm đất, hệ thống hủy và
+giữ vị trí đã chốt.
+
+Dừng động cơ (disarm) chỉ được yêu cầu sau khi
+PX4 xác nhận \texttt{landed}; nếu \texttt{Land}
+không báo \texttt{landed} trong $15$~s, hệ thống
+hủy. Nếu marker không được cập nhật quá $2$~s
+trước khi chốt, trạng thái \texttt{LOCK} quay về
+\texttt{SEARCH}, còn \texttt{VISUAL\_APPROACH}
+chuyển sang \texttt{ABORT} để tránh điều khiển
+bằng thông tin cũ.
 
 \subsubsection{Trình tự điều khiển hạ cánh}
 
@@ -1172,65 +1243,65 @@ rủi ro khi tiếp cận mặt đất, nguyên lí được mô tả như hình
 \begin{enumerate}
     \item \textbf{Tìm kiếm marker (Search):}
     UAV được đưa đến khu vực hạ cánh dự kiến,
-    nơi mã ArUco có thể xuất hiện trong
+    nơi marker ID~0 có thể xuất hiện trong
     trường nhìn của camera. Hệ thống liên
     tục xử lý ảnh để phát hiện marker mục tiêu.
 
     \item \textbf{Xác nhận marker (Lock):}
-    Sau khi phát hiện marker, hệ thống kiểm
-    tra tính liên tục của các phép đo trong
-    nhiều khung hình. Việc xác nhận giúp
-    hạn chế chuyển sang điều khiển hạ cánh
-    khi marker chỉ xuất hiện tức thời hoặc
-    kết quả nhận diện không ổn định.
+    Hệ thống đếm số khung hình hợp lệ liên tiếp;
+    khi đạt $5$ khung hình, trạng thái chuyển sang
+    tiếp cận bằng thị giác. Nếu marker mất trước
+    đó, hệ thống quay về \texttt{SEARCH}, hạn chế
+    điều khiển khi marker chỉ xuất hiện tức thời.
 
     \item \textbf{Căn chỉnh và tiếp cận
     bằng thị giác (Visual Approach):}
     Tọa độ marker được chuyển sang hệ
     tọa độ thân UAV để xác định các sai
-    lệch $e_x$ và $e_y$. Bộ điều khiển
-    PID tạo lệnh vận tốc ngang nhằm đưa
-    UAV về phía tâm marker. Khi sai lệch
-    ngang nằm trong giới hạn cho phép,
-    hệ thống đồng thời điều khiển giảm
-    độ cao với tốc độ giới hạn.
+    lệch $e_x$, $e_y$ và $e_\psi$. Bộ điều khiển
+    PID tạo lệnh vận tốc ngang và tốc độ yaw
+    nhằm đưa UAV về tâm marker. Khi
+    $e_{xy}\leq e_{\mathrm{allow}}$, hệ thống
+    đồng thời giảm độ cao theo bộ điều khiển
+    tỉ lệ có giới hạn tốc độ. Ở tầm gần ID~0,
+    hệ thống chuyển mục tiêu sang ID~1 trên kiện
+    hàng và khởi tạo lại bộ điều khiển.
 
-    \item \textbf{Hạ cánh (Final Descent):}
-    Khi UAV đạt độ cao chuyển tiếp và
-    sai lệch ngang đủ nhỏ trong một số
-    khung hình liên tiếp, hệ thống chuyển
-    sang giai đoạn hạ cánh cuối. Vị trí
-    ngang và hướng của UAV được duy trì
-    thông qua bộ điều khiển bay, trong
-    khi UAV tiếp tục giảm độ cao với
-    vận tốc nhỏ.
+    \item \textbf{Chốt vị trí (Latch):}
+    Khi ID~1 có $z_C\leq 0{,}40$~m,
+    $e_{xy}\leq 0{,}08$~m và $|e_\psi|\leq 0{,}12$~rad
+    trong $5$ khung hình liên tiếp, bộ điều khiển
+    yêu cầu cầu nối PX4 chốt XY/yaw. Nếu chốt thất
+    bại hoặc ID~1 không còn mới, hệ thống chuyển
+    sang \texttt{ABORT}.
+
+    \item \textbf{Hạ cánh cuối (Final Descent):}
+    Vị trí ngang và hướng được giữ bởi bộ điều
+    khiển bay, UAV giảm độ cao với vận tốc cố định
+    $0{,}05$~m/s. Khi PX4 báo \texttt{ground\_contact}
+    hoặc có bằng chứng giảm độ cao bị chặn kéo dài,
+    hệ thống yêu cầu PX4 chuyển sang \texttt{Land}.
 
     \item \textbf{Xác nhận hoàn tất
     (Landing Confirmation):}
-    Hệ thống sử dụng trạng thái hạ cánh
-    do PX4 cung cấp để xác nhận UAV đã
-    tiếp đất. Sau khi xác nhận, lệnh
-    dừng động cơ (disarm) được thực hiện
-    theo điều kiện an toàn.
+    Hệ thống chờ PX4 báo \texttt{landed}
+    (tối đa $15$~s). Sau khi xác nhận, lệnh
+    dừng động cơ (disarm) mới được yêu cầu.
 \end{enumerate}
 
-Trong quá trình điều khiển, nếu marker
-không được phát hiện trong khoảng thời gian
-cho phép, hệ thống phải xử lý theo trạng
-thái bay hiện tại. Trước khi xác nhận
-marker, quá trình tìm kiếm có thể được
-thực hiện lại. Trong giai đoạn tiếp cận
-bằng thị giác, việc mất marker có thể
-kích hoạt trạng thái hủy tiếp cận để
-tránh điều khiển bằng thông tin đã cũ.
+Trong quá trình điều khiển, nếu marker không
+được cập nhật quá $2$~s trước khi chốt vị trí,
+trạng thái \texttt{LOCK} quay về \texttt{SEARCH},
+còn \texttt{VISUAL\_APPROACH} chuyển sang
+\texttt{ABORT} để tránh điều khiển bằng thông
+tin cũ.
 
-Sau khi chuyển sang giai đoạn hạ cánh
-cuối và vị trí ngang đã được giữ bởi
-bộ điều khiển bay, hệ thống không còn
-phụ thuộc trực tiếp vào việc tiếp tục
-quan sát marker. Tuy nhiên, quá trình
-giảm độ cao vẫn phải được giới hạn
-về vận tốc và thời gian thực hiện.
+Sau khi đã chốt, hệ thống không dùng marker để
+giữ vị trí ngang (ID~1 chỉ được ghi nhận như cơ
+sở phủ quyết khi UAV còn trên không). Quá trình
+giảm độ cao vẫn bị giới hạn về vận tốc và thời
+gian: quá $30$~s mà chưa có bằng chứng chạm đất,
+hệ thống hủy và giữ vị trí đã chốt.
 
 \subsection{PX4, ROS 2 và chế độ Offboard}
 

@@ -1,13 +1,15 @@
 % !TeX root = ../Baocao.tex
 \section{Thực nghiệm và đánh giá kết quả}
 
-Chương này xây dựng quy trình thực nghiệm để đánh giá toàn bộ chuỗi xử lý từ camera IMX500, bộ phát hiện ArUco, bộ điều khiển hạ cánh, ROS~2--PX4 bridge đến đáp ứng thực tế của UAV. Các thử nghiệm được triển khai theo mức độ rủi ro tăng dần: kiểm tra tĩnh trên mặt đất, kiểm tra truyền thông khi tháo cánh quạt, kiểm tra bộ điều khiển bằng thao tác thủ công, bay quan sát trong chế độ Position và cuối cùng mới thử nghiệm hạ cánh vòng kín. Trình tự này giúp tách biệt lỗi thị giác, lỗi truyền thông và lỗi điều khiển trước khi vận hành đầy đủ hệ thống.
+Chương này xây dựng quy trình thực nghiệm để đánh giá toàn bộ chuỗi xử lý từ camera IMX500, bộ phát hiện ArUco, bộ điều khiển hạ cánh, ROS~2--PX4 bridge đến đáp ứng thực tế của UAV. Các thử nghiệm được triển khai theo mức độ rủi ro tăng dần: kiểm tra tĩnh trên mặt đất, kiểm tra truyền thông khi tháo cánh quạt, kiểm tra bộ điều khiển bằng thao tác thủ công, bay quan sát trong chế độ Position và cuối cùng mới thử nghiệm hạ cánh vòng kín. Trình tự này giúp tách biệt lỗi thị giác, lỗi truyền thông và lỗi điều khiển trước khi vận hành đầy đủ hệ thống. Theo hướng sim-to-real, cấu hình marker và logic hạ cánh trước hết được kiểm chứng trong mô phỏng PX4 SITL kết hợp Gazebo, nơi có thể lặp lại nhiều lần với rủi ro thấp, rồi mới được đưa sang thực nghiệm trên UAV thật.
 
 \subsection{Mục tiêu và điều kiện thực nghiệm}
 
 Mục tiêu thực nghiệm là kiểm chứng ba nhóm chức năng. Thứ nhất, camera và ArUco detector phải nhận đúng marker mục tiêu, cung cấp pose ổn định trong miền khoảng cách và góc quan sát dự kiến. Thứ hai, cầu nối uXRCE-DDS phải trao đổi dữ liệu hai chiều ổn định giữa Raspberry Pi~5 và NxtPx4V2, đồng thời các điều kiện an toàn phải ngăn việc chuyển sang Offboard khi trạng thái PX4 không hợp lệ. Thứ ba, bộ điều khiển phải đưa UAV hội tụ về tâm marker, chuyển pha đúng điều kiện và hoàn thành hạ cánh với sai số nằm trong giới hạn cho phép.
 
-Các điều kiện chung cần được giữ cố định hoặc ghi lại trong từng lần thử được tổng hợp trong Bảng~\ref{tab:experimental_conditions}. Việc ghi nhận đầy đủ các điều kiện này giúp so sánh kết quả giữa các lần thử và truy tìm nguyên nhân khi hệ thống hoạt động không ổn định.
+Để giảm rủi ro khi bay thật, các nhóm chức năng thứ ba được kiểm chứng trước trong mô phỏng với hai mục tiêu bổ sung. Thứ nhất, so sánh cấu hình dùng một marker lớn với cấu hình dùng hai marker (ID~0 để tiếp cận và quan sát từ trên cao, ID~1 dán trên kiện hàng để căn chỉnh ở tầm gần) nhằm chọn cấu hình marker cho thực nghiệm. Thứ hai, kiểm tra toàn bộ chu trình từ khóa marker, chuyển marker, chốt vị trí, hạ cuối đến khi PX4 xác nhận landed và disarm, trước khi chạy chu trình này trên phần cứng.
+
+Các điều kiện chung cần được giữ cố định hoặc ghi lại trong từng lần thử được tổng hợp trong Bảng~\ref{tab:experimental_conditions}. Việc ghi nhận đầy đủ các điều kiện này giúp so sánh kết quả giữa các lần thử và truy tìm nguyên nhân khi hệ thống hoạt động không ổn định. Bảng cũng nêu cấu hình của môi trường mô phỏng để kết quả mô phỏng và thực nghiệm được đối chiếu trên cùng một cơ sở.
 
 \begin{table}[H]
     \centering
@@ -20,6 +22,8 @@ Các điều kiện chung cần được giữ cố định hoặc ghi lại tro
         \midrule
         Không gian thử nghiệm & Trong nhà, khu vực bằng phẳng, không có người và vật cản trong vùng bay. \\
         Marker mục tiêu & ArUco ID~0, từ điển \texttt{DICT\_5X5\_100}, kích thước cạnh $0{,}16$~m. \\
+        Môi trường mô phỏng & PX4 v1.17 SITL kết hợp Gazebo trên máy phát triển, ROS~2 Humble; camera mô phỏng hướng xuống, độ phân giải $1280\times960$. Node phát hiện ArUco, bộ điều khiển hạ cánh và PX4 bridge dùng chung mã nguồn với hệ thống thực. \\
+        Marker trong mô phỏng & ID~0 kích thước $250$~mm tại tâm bệ $330\times330$~mm; ID~1 kích thước $80$~mm dán trên kiện hàng $8\times8\times5$~cm, đặt cách tâm bệ $0{,}215$~m. \\
         Camera & IMX500 hướng xuống, độ phân giải $640\times480$; mép trên ảnh hướng về mũi UAV. \\
         Máy tính nhúng & Raspberry Pi~5 chạy Raspberry Pi OS và ROS~2 Humble trong Docker. \\
         Bộ điều khiển bay & NxtPx4V2, PX4 v1.17; kết nối UART ở $921600$ baud. \\
@@ -35,7 +39,7 @@ Trước mỗi lần bay, cần kiểm tra cánh quạt, chiều quay động c�
 
 \subsection{Các tiêu chí đánh giá}
 
-Các tiêu chí đánh giá được chia thành bốn nhóm gồm hiệu năng thị giác, độ chính xác pose, chất lượng hạ cánh và độ ổn định của máy tính đồng hành. Bảng~\ref{tab:evaluation_metrics} định nghĩa các đại lượng chính cần thu thập.
+Các tiêu chí đánh giá được chia thành bốn nhóm gồm hiệu năng thị giác, độ chính xác pose, chất lượng hạ cánh và độ ổn định của máy tính đồng hành. Bảng~\ref{tab:evaluation_metrics} định nghĩa các đại lượng chính cần thu thập. Các tiêu chí này được dùng chung cho mô phỏng và thực nghiệm để kết quả hai môi trường có thể so sánh trực tiếp.
 
 \begin{table}[H]
     \centering
@@ -53,6 +57,7 @@ Các tiêu chí đánh giá được chia thành bốn nhóm gồm hiệu năng 
         Độ dao động pose & m & Tính độ lệch chuẩn của từng thành phần pose khi camera và marker đứng yên. \\
         Sai số hạ cánh cuối & m & Đo khoảng cách giữa tâm marker và điểm tiếp xúc của cơ cấu gắp sau khi hạ cánh. \\
         Thời gian hạ cánh & s & Tính từ lúc bắt đầu quy trình Landing đến khi PX4 báo landed. \\
+        Sai số bám marker & m, độ & Tính từ pose marker trong hệ thân UAV theo từng khung hình của rosbag: sai lệch ngang $e_{xy}$ (RMSE và giá trị cuối) và sai lệch yaw. \\
         Số lần mất marker & lần & Đếm các khoảng mà \texttt{target\_visible=false} trong pha tiếp cận bằng thị giác. \\
         Tỷ lệ thành công & \% & Tỷ số giữa số lần hạ cánh đạt yêu cầu và tổng số lần thử. \\
         CPU, RAM và nhiệt độ Pi & \%, MB, $^\circ$C & Ghi định kỳ trong toàn bộ lần thử nghiệm. \\
@@ -232,94 +237,6 @@ Các giá trị trung bình của hai thành phần lệnh ngang được trình
 
 Trong lần thử multidirectional, $x$ thay đổi từ $-0{,}242$ đến $0{,}272$~m và $y$ từ $-0{,}161$ đến $0{,}342$~m; marker vẫn được nhận ở cả $233/233$ mẫu pose và bộ điều khiển duy trì trạng thái \texttt{visual\_approach}, không phát sinh \texttt{abort}. Do đó, đồ thị cho thấy rõ miền biến thiên pose và sự thay đổi tương ứng của lệnh ngang trong bài thử bench; kết quả này chưa phải là đánh giá hạ cánh khi UAV đang bay.
 
-\subsection{Lựa chọn cấu hình marker cho tiếp cận và gắp hàng}
-
-\subsubsection{Giới hạn của một marker đơn 25 cm}
-
-Giai đoạn đầu, hệ thống dùng một marker ArUco \texttt{DICT\_5X5\_50}, ID~0, cạnh $25$~cm đặt trên bệ hạ cánh để vừa tiếp cận vừa căn giữa và hạ cánh. Cấu hình này được kiểm chứng trong mô phỏng Gazebo với PX4 SITL, camera $640\times480$ và bộ điều khiển hạ cánh vòng kín. Hình~\ref{fig:single_marker_tracking} trình bày sai số bám marker của lần bay \texttt{landing\_20261206\_001838}.
-
-\begin{figure}[H]
-    \centering
-    \includegraphics[width=0.98\textwidth]{sitl_marker/04-single-marker-25cm-tracking.png}
-    \caption{Sai số bám marker đơn 25 cm: sai số trước/sau $x,y$ theo hệ body-FLU, sai số yaw, khoảng cách camera--marker và sai số ngang. Vùng xanh lá là giai đoạn tiếp cận bằng thị giác; vùng đỏ là thời điểm abort.}
-    \label{fig:single_marker_tracking}
-\end{figure}
-
-Từ Hình~\ref{fig:single_marker_tracking} có thể rút ra ba quan sát chính:
-\begin{itemize}
-    \item Trong khoảng $0$--$140$~s, sai số ngang gần như không đổi quanh $1{,}5$~m và sai số yaw giữ khoảng $65^\circ$. Bộ điều khiển không hội tụ về tâm marker trong thời gian dài, do đó tiến trình tiếp cận không đơn điệu.
-    \item Sai số ngang chỉ về gần $0$ sau khoảng $145$~s, khi khoảng cách camera--marker đã giảm từ khoảng $3$~m xuống còn khoảng $0{,}35$~m. Ở giai đoạn này marker chiếm phần lớn khung hình nên việc giải mã và ước lượng pose trở nên nhạy với chuyển động và góc nhìn.
-    \item Khoảng cách camera--marker đứng yên quanh $0{,}35$~m từ khoảng $150$~s, và lệnh abort được phát tại khoảng $161$~s. Marker không đủ để bộ điều khiển chuyển sang pha hạ cuối (blind) an toàn.
-\end{itemize}
-
-Các lần thử cùng cấu hình cho thấy hiện tượng tương tự. Trong phiên ngày $2026$-$12$-$06$ lúc $00{:}18$, marker bị mất ở độ hở gripper ước lượng $0{,}189$~m trước khi vào pha hạ cánh mù. Các phiên trước đó cũng ghi nhận nhiều lần abort do mất marker và khoảng trống nhận pose $0{,}401$~s vượt ngưỡng timeout $0{,}35$~s. Với cấu hình một marker, phần cuối của quá trình tiếp cận phụ thuộc hoàn toàn vào một marker lớn, trong khi không có mốc nhỏ hơn để căn giữa kiện hàng.
-
-Do đó, một marker đơn không đảm bảo độ chính xác và độ tin cậy cần thiết ở độ cao thấp. Đây là lý do thiết kế được thay đổi.
-
-\subsubsection{Cấu hình hai marker: ID~0 tiếp cận và ID~1 trên kiện hàng}
-
-Cấu hình được chọn gồm hai marker:
-\begin{itemize}
-    \item \textbf{Marker ID~0} ($25$~cm) trên bệ, dùng để tiếp cận và quan sát từ trên cao, cho phép khóa mục tiêu từ khoảng cách lớn.
-    \item \textbf{Marker ID~1} ($8$~cm) dán trên mặt trên của kiện hàng kích thước $8\times8\times5$~cm. Kiện hàng được đặt cạnh bệ, cách tâm bệ $0{,}215$~m trong mô hình mô phỏng; do đó tâm marker ID~1 là tham chiếu để căn cơ cấu gắp với kiện, thay vì tâm bệ.
-\end{itemize}
-
-Bộ điều khiển bắt đầu trên ID~0 và chuyển một chiều sang ID~1 khi khoảng cách ID~0 nhỏ hơn hoặc bằng $0{,}8$~m, sau khi có ba khung ID~1 mới. Sau khi chuyển, bộ điều khiển căn $X,Y$ và yaw theo ID~1, chốt tọa độ khi đủ điều kiện căn chỉnh, rồi hạ theo trục $Z$ với giới hạn $0{,}05$~m/s. Hình~\ref{fig:two_marker_tracking} trình bày lần bay \texttt{landing\_20261206\_090143}.
-
-\begin{figure}[H]
-    \centering
-    \includegraphics[width=0.98\textwidth]{sitl_marker/04-two-marker-tracking.png}
-    \caption{Sai số bám marker trong cấu hình hai marker (ID~0 chuyển sang ID~1 trên kiện hàng) của lần bay \texttt{landing\_20261206\_090143}.}
-    \label{fig:two_marker_tracking}
-\end{figure}
-
-Số liệu từ lần bay này cho thấy:
-\begin{itemize}
-    \item Hệ thống nhận $492$ pose ID~0 và $39$ pose ID~1; trạng thái \texttt{active\_target\_id} chuyển từ $0$ sang $1$ lúc $108{,}77$~s trong bag. Tại lần đầu quan sát ID~1, khoảng cách là $0{,}468$~m và sai số ngang là $0{,}264$~m, phù hợp với việc chuyển từ bệ lớn sang kiện hàng bên cạnh.
-    \item Ở trạng thái thị giác cuối trước khi chuyển sang hạ mù, sai số ngang là $0{,}013$~m, sai số yaw là $0{,}032$~rad, và độ hở gripper ước lượng là $0{,}099$~m. Như vậy marker ID~1 cho phép căn giữa kiện hàng với sai số dưới $1{,}5$~cm.
-    \item Có một khoảng trống $2{,}23$~s trong nhận pose ID~1; đây là điểm cần kiểm tra thêm và chưa được giải thích. Lần bay này cũng cho thấy PX4 chưa báo \texttt{landed} ngay ở lần tiếp xúc đầu tiên; trạng thái đáp đất được xác nhận sau thao tác can thiệp của người điều khiển.
-\end{itemize}
-
-Bảng~\ref{tab:single_vs_two_marker} so sánh hai cấu hình dựa trên các số liệu đã ghi nhận.
-
-\begin{table}[H]
-    \centering
-    \small
-    \caption{So sánh cấu hình một marker và hai marker trong mô phỏng}
-    \label{tab:single_vs_two_marker}
-    \begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{0.26\textwidth} >{\raggedright\arraybackslash}p{0.33\textwidth} X}
-        \toprule
-        \textbf{Tiêu chí} & \textbf{Một marker 25~cm} & \textbf{ID~0 (25~cm) + ID~1 (8~cm) trên kiện} \\
-        \midrule
-        Mục tiêu căn giữa cuối & Bệ $25$~cm; marker chiếm phần lớn khung hình ở độ cao thấp & Kiện hàng; marker $8$~cm nằm trong khung hình ở độ cao thấp \\
-        Sai số ngang cuối trước khi hạ mù & Chỉ về gần $0$ sau $145$~s; abort ở $161$~s & $0{,}013$~m, yaw $0{,}032$~rad \\
-        Mất marker / abort & Mất marker ở $0{,}189$~m; abort do marker lost & Nhận ID~1 đến khoảng $0{,}244$~m; có khoảng trống $2{,}23$~s \\
-        Tiếp cận hạ cuối & Không hoàn tất hạ mù an toàn & Chốt XY/yaw theo ID~1, hạ theo $Z$ đến tiếp xúc \\
-        Trạng thái \texttt{landed} & Không xác nhận tự động & PX4 chưa báo \texttt{landed} ở lần tiếp xúc đầu; xác nhận sau thao tác người điều khiển \\
-        \bottomrule
-    \end{tabularx}
-\end{table}
-
-\subsubsection{Khả năng gắp hàng}
-
-Kết quả trên mới chứng minh việc căn giữa theo marker ID~1 trong mô phỏng. Chưa có dữ liệu gắp thực tế: cơ cấu gắp và kiện hàng $1$~kg chưa được thử trên UAV thật, và kịch bản mô phỏng không mô hình hóa cơ cấu gắp. Các thử nghiệm gắp cần được ghi theo Bảng~\ref{tab:grasp_trials} trước khi kết luận về khả năng gắp.
-
-\begin{table}[H]
-    \centering
-    \small
-    \caption{Mẫu ghi kết quả thử nghiệm gắp hàng (chưa thực hiện)}
-    \label{tab:grasp_trials}
-    \begin{tabularx}{\textwidth}{c c c c X}
-        \toprule
-        \textbf{Lần} & \textbf{Sai số tâm kiện--gripper (cm)} & \textbf{Góc yaw (\textdegree)} & \textbf{Gắp thành công} & \textbf{Ghi chú} \\
-        \midrule
-        1 & -- & -- & -- & NOT RUN \\
-        2 & -- & -- & -- & NOT RUN \\
-        3 & -- & -- & -- & NOT RUN \\
-        \bottomrule
-    \end{tabularx}
-\end{table}
-
 \subsection{Thử nghiệm kết nối ROS 2--PX4}
 
 Nhóm thử nghiệm này xác nhận đường truyền dữ liệu và các khóa an toàn trước khi điều khiển động cơ. Toàn bộ cánh quạt phải được tháo, FC giữ disarmed và các setpoint ban đầu bằng không.
@@ -383,13 +300,274 @@ Hình~\ref{fig:uxrce_local_position_evidence} cho thấy ROS~2 đọc được t
 
 Kết quả cho thấy uXRCE-DDS đã truyền được dữ liệu hai chiều: các nhóm topic \texttt{/fmu/in/*} và \texttt{/fmu/out/*} xuất hiện, kiểu message đúng với bộ \texttt{px4\_msgs} và ROS~2 đọc được attitude, vehicle status cùng local position. Vì vậy, tiểu mục kiểm tra kết nối uXRCE-DDS được đánh giá là \textbf{đạt}. Tuy nhiên, cờ \texttt{heading\_good\_for\_control=false} và các cờ \texttt{xy\_global}, \texttt{z\_global} vẫn bằng \texttt{false}; do đó kết quả này chỉ xác nhận đường truyền và local position, chưa thay thế cho bài kiểm tra enable adapter và yêu cầu Offboard ở tiểu mục kế tiếp.
 
-\subsubsection{Kiểm tra Offboard khi tháo cánh quạt}
+\subsection{Thử nghiệm bay mô phỏng trong Gazebo}
 
-Sau khi xác nhận local position và attitude hợp lệ, bridge được enable trong khi setpoint vận tốc bằng không. Hệ thống phát heartbeat và setpoint đủ lâu trước khi gửi yêu cầu Offboard. Kết quả cần được xác nhận đồng thời bằng \texttt{VehicleCommandAck}, \texttt{VehicleStatus} và log của bridge. Tiếp theo, chủ động dừng luồng setpoint để kiểm tra PX4 rời Offboard hoặc kích hoạt failsafe theo đúng cấu hình.
+Do rủi ro và chi phí của mỗi lần bay thật còn cao, toàn bộ chuỗi hạ cánh trước hết được chạy trong mô phỏng PX4 SITL kết hợp Gazebo. Môi trường này cho phép lặp lại cùng một kịch bản nhiều lần, ghi lại rosbag và log PX4 đầy đủ, đồng thời tách lỗi thuật toán khỏi lỗi phần cứng. Các kết quả trong mục này dùng để chọn cấu hình marker và khẳng định logic hạ cánh trước khi thực hiện các thử nghiệm bay thật ở mục sau. Đây là bằng chứng mô phỏng, chưa phải bằng chứng về sẵn sàng bay thật; những khác biệt có thể xuất hiện khi chuyển sang phần cứng được nêu ở cuối mục.
+
+\subsubsection{Hạn chế của việc dùng một marker $25\times25$~cm}
+\label{sec:single_marker_limit}
+
+Cấu hình ban đầu dùng một marker ArUco kích thước $25\times25$~cm đặt tại tâm bệ hạ cánh làm mục tiêu duy nhất cho cả giai đoạn tiếp cận, hạ cuối và căn chỉnh với kiện hàng. Marker lớn có ưu điểm là nhìn thấy được từ xa, nhưng cách dùng một marker duy nhất gặp ba hạn chế về nguyên lý:
+\begin{itemize}
+    \item Khi UAV tiến gần, marker lớn chiếm phần lớn trường nhìn của camera và dễ bị mất một phần góc hoặc cạnh, trong khi pose chỉ ổn định khi cả bốn góc nằm trong ảnh.
+    \item Marker chỉ cho biết vị trí tâm bệ, không cho biết vị trí kiện hàng. Kiện hàng nhỏ ($8\times8$~cm) được đặt lệch khỏi tâm marker, nên căn UAV theo tâm marker không đồng nghĩa với căn cơ cấu gắp theo kiện hàng.
+    \item Cùng một marker phải đảm nhiệm cả quan sát từ xa lẫn căn chỉnh chính xác ở tầm gần, hai yêu cầu có xu hướng đối lập về kích thước marker.
+\end{itemize}
+
+% TODO: chèn thực nghiệm bám marker đơn 25x25 cm (tracking error) tại đây.
+% Gợi ý minh chứng có sẵn: bag landing_20261206_001838, ảnh
+% images/sitl_marker/04-single-marker-25cm-tracking.png.
+
+\paragraph{Pha hạ cuối quá nhanh và va chạm với đất.}
+Ba lần hạ cánh chỉ dùng marker $25\times25$~cm được ghi lại bằng ULog của PX4 SITL, trong đó độ cao và vận tốc thẳng đứng lấy từ ground-truth của Gazebo, còn gia tốc lấy từ IMU mô phỏng. Ở giai đoạn này, logic hạ cánh bám marker đến khoảng $0{,}3$~m rồi chốt vị trí ngang và hạ thẳng đứng không còn dùng marker; riêng lần 2, bag ghi nhận UAV mất marker ở khoảng cách $0{,}189$~m và quá trình bị hủy, nên các lần chạm đất của lần này không thuộc một chu trình hạ cánh hoàn chỉnh. Hình~\ref{fig:single_touchdown_1}--\ref{fig:single_touchdown_3} và Bảng~\ref{tab:single_marker_touchdown} tổng hợp thời điểm chạm đất, vận tốc chạm đất, gia tốc đỉnh và độ nảy lên sau va chạm của từng lần.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.85\textwidth]{images/sitl_marker/04-single-marker-touchdown-1.png}
+    \caption{Lần 1 (marker đơn $25\times25$~cm): UAV chạm đất với vận tốc khoảng $0{,}22$~m/s, IMU ghi nhận xung gia tốc khoảng $36$~m/s$^2$ ($3{,}7$~g). PX4 không báo \texttt{ground\_contact} trong lúc Offboard và chỉ báo \texttt{landed} sau khi chuyển sang chế độ Land.}
+    \label{fig:single_touchdown_1}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.85\textwidth]{images/sitl_marker/04-single-marker-touchdown-2.png}
+    \caption{Lần 2 (marker đơn $25\times25$~cm): UAV chạm đất nhiều lần, lần mạnh nhất ở khoảng $0{,}20$~m/s với xung gia tốc $28$~m/s$^2$ ($2{,}9$~g); PX4 không báo \texttt{ground\_contact} và không báo \texttt{landed} trong toàn bộ log.}
+    \label{fig:single_touchdown_2}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.85\textwidth]{images/sitl_marker/04-single-marker-touchdown-3.png}
+    \caption{Lần 3 (marker đơn $25\times25$~cm): UAV chạm đất với vận tốc khoảng $0{,}36$~m/s, nảy lên khoảng $0{,}42$~m trước khi được chuyển sang chế độ Land; lần chạm đất thứ hai trong chế độ Land có xung gia tốc $61$~m/s$^2$ ($6{,}2$~g).}
+    \label{fig:single_touchdown_3}
+\end{figure}
+
+\begin{table}[H]
+    \centering
+    \small
+    \caption{Vận tốc và gia tốc khi chạm đất của ba lần hạ cánh bằng marker đơn $25\times25$~cm (mô phỏng)}
+    \label{tab:single_marker_touchdown}
+    \begin{tabularx}{\textwidth}{>{\centering\arraybackslash}p{0.07\textwidth} *{5}{>{\centering\arraybackslash}X}}
+        \toprule
+        \textbf{Lần} & \textbf{Chạm đất đầu tiên (s)} & \textbf{Vận tốc chạm (m/s)} & \textbf{Gia tốc đỉnh (m/s$^2$ / g)} & \textbf{Nảy lên trong 10~s (m)} & \textbf{Từ chạm đất đến landed (s)} \\
+        \midrule
+        1 & 41,6 & 0,219 & 35,9 / 3,7 & 0,02 & 27,6 \\
+        2 & 39,9 & 0,116 & 9,9 / 1,0 & 0,03 & không có \\
+        3 & 30,6 & 0,364 & 21,8 / 2,2 & 0,42 & 52,7 \\
+        \bottomrule
+    \end{tabularx}
+    \smallskip
+
+    {\footnotesize Thời gian tính từ lúc PX4 vào Offboard. Lần 2 có thêm lần chạm đất thứ ba ở $83{,}8$~s với $0{,}195$~m/s và $28{,}2$~m/s$^2$ ($2{,}9$~g). ``Từ chạm đến landed'' chỉ có sau khi chuyển sang chế độ Land.}
+\end{table}
+
+Hình~\ref{fig:single_marker_3d} vẽ quỹ đạo ground-truth ba chiều của ba lần chạy từ lúc UAV bắt đầu dịch chuyển ngang đến lần chạm đất đầu tiên. Độ cao được chia thành ba pha để dễ quan sát: pha 1 từ độ cao xuất phát đến $1{,}5$~m, pha 2 từ $1{,}5$~m đến $0{,}3$~m (tiếp cận bằng thị giác) và pha 3 dưới $0{,}3$~m (hạ cuối sau khi chốt vị trí). Cả ba quỹ đạo đều dịch ngang gần như hoàn toàn ở độ cao khoảng $3$~m rồi hạ gần thẳng đứng xuống điểm tham chiếu.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.78\textwidth]{images/sitl_marker/04-single-marker-trajectory-3d.png}
+    \caption{Quỹ đạo ba chiều của ba lần hạ cánh bằng marker đơn $25\times25$~cm (ground-truth Gazebo). Điểm tròn viền đen là điểm bắt đầu của từng lần; các mặt phẳng nét đứt phân chia ba pha theo độ cao ($1{,}5$~m và $0{,}3$~m); điểm tham chiếu (đỏ) là trung bình vị trí chạm đất đầu tiên của ba lần.}
+    \label{fig:single_marker_3d}
+\end{figure}
+
+Kết quả cho thấy hai hạn chế liên quan đến pha hạ cuối. Thứ nhất, vận tốc chạm đất đo được ($0{,}12$--$0{,}36$~m/s) cao hơn lệnh vận tốc hạ $0{,}10$~m/s trong pha hạ cuối ở lần 1, kéo theo các xung gia tốc $2$--$4$~g và độ nảy lên đến $0{,}42$~m ở lần 3. Độ cao PX4 ước lượng cũng lệch so với ground-truth khi UAV sát đất (Hình~\ref{fig:single_touchdown_1}), nên UAV không biết chính xác khi nào sắp chạm. Va chạm như vậy không phù hợp với yêu cầu gắp một kiện hàng nhỏ vì cơ cấu gắp và kiện hàng đều chịu tải xung, còn UAV bị nảy và dịch khỏi vị trí đã căn. Thứ hai, trong cả ba lần PX4 không báo \texttt{ground\_contact} khi UAV chạm đất ở chế độ Offboard, nên quá trình hạ cánh không tự kết thúc; chế độ Land phải được kích hoạt từ bên ngoài bộ điều khiển hạ cánh vì khi đó chưa có cơ chế chuyển giao tự động. Một nguyên nhân là marker lớn mất khỏi trường nhìn khi UAV đến gần (lần 2 mất ở $0{,}189$~m), nên pha hạ cuối phải chạy không có phản hồi bằng thị giác.
+
+
+\subsubsection{Thiết kế nguyên lí hạ cánh bằng 2 marker ID~0 và ID~1}
+
+Từ các hạn chế trên, hệ thống được chuyển sang cấu hình hai marker có vai trò tách biệt, tóm tắt trong Bảng~\ref{tab:two_marker_design}. Marker ID~0 kích thước lớn đặt tại tâm bệ hạ cánh, dùng để tìm kiếm, khóa mục tiêu và tiếp cận từ độ cao lớn. Marker ID~1 kích thước nhỏ được dán trên mặt trên của kiện hàng $8\times8\times5$~cm, dùng để căn chỉnh chính xác khi UAV ở tầm gần. Hình~\ref{fig:marker_design} minh họa hai marker đã thiết kế.
+
+\begin{table}[H]
+    \centering
+    \small
+    \caption{Thiết kế cấu hình hai marker}
+    \label{tab:two_marker_design}
+    \begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{0.22\textwidth} >{\raggedright\arraybackslash}p{0.34\textwidth} X}
+        \toprule
+        \textbf{Thông số} & \textbf{Marker ID~0} & \textbf{Marker ID~1} \\
+        \midrule
+        Vị trí dán & Tâm bệ hạ cánh & Mặt trên kiện hàng $8\times8\times5$~cm \\
+        Kích thước cạnh đen & $250$~mm & $80$~mm \\
+        Vai trò & Tìm kiếm, khóa và tiếp cận từ trên cao & Căn chỉnh chính xác cơ cấu gắp với kiện hàng ở tầm gần \\
+        Giai đoạn sử dụng & Từ khóa marker đến khi camera cách marker $0{,}8$~m & Từ $0{,}8$~m đến khi chốt vị trí tại $0{,}40$~m và hạ cuối \\
+        Giới hạn tốc độ giảm độ cao & $0{,}10$~m/s & $0{,}05$~m/s \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+\begin{figure}[H]
+    \centering
+    \begin{subfigure}[t]{0.52\textwidth}
+        \centering
+        \includegraphics[height=4.2cm]{images/sitl_marker/04-marker-layout-oblique.png}
+        \caption{Góc nhìn nghiêng}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[t]{0.44\textwidth}
+        \centering
+        \includegraphics[height=4.2cm]{images/sitl_marker/04-marker-layout-top.png}
+        \caption{Góc nhìn từ trên xuống}
+    \end{subfigure}
+    \caption{Hai marker ArUco $5\times5$ được thiết kế cho cấu hình hạ cánh hai marker: marker ID~0 ở tâm bệ hạ cánh và marker ID~1 trên kiện hàng đặt cạnh bệ.}
+    \label{fig:marker_design}
+\end{figure}
+
+Nguyên lý hạ cánh bằng hai marker được minh họa trong Hình~\ref{fig:two_marker_principle} và gồm ba bước:
+\begin{enumerate}
+    \item \textbf{Tiếp cận bằng ID~0:} từ độ cao lớn, UAV khóa marker ID~0 và hội tụ về phía tâm bệ trong khi giảm dần độ cao.
+    \item \textbf{Chuyển sang ID~1:} khi khoảng cách camera--ID~0 không vượt $0{,}8$~m và ID~1 đã được thấy ở ít nhất ba khung hình mới liên tiếp, mục tiêu điều khiển chuyển sang ID~1; bộ điều khiển được khởi tạo lại để sai lệch tích phân của ID~0 không truyền sang ID~1.
+    \item \textbf{Chốt vị trí và hạ cuối:} khi ID~1 đạt $z_C\leq0{,}40$~m, $e_{xy}\leq0{,}08$~m và $|e_\psi|\leq0{,}12$~rad trong năm khung hình liên tiếp, vị trí ngang và hướng mũi được chốt rồi UAV hạ thẳng đứng với vận tốc $0{,}05$~m/s cho đến khi PX4 xác nhận landed.
+\end{enumerate}
+
+Do tâm kiện hàng lệch khỏi tâm bệ $0{,}215$~m, khi chuyển sang ID~1 sai lệch ngang tăng đột ngột từ gần bằng không lên khoảng $0{,}24$~m. Đây là bước nhảy có chủ đích: UAV phải dịch khỏi tâm bệ để căn cơ cấu gắp với kiện hàng, và bộ điều khiển có đủ khoảng cách hạ từ $0{,}8$~m đến $0{,}40$~m để hội tụ trước khi chốt.
+
+\begin{figure}[H]
+    \centering
+    \begin{tikzpicture}[x=1.2cm,y=0.95cm,
+        drone/.style={draw,fill=gray!20,minimum width=0.9cm,minimum height=0.18cm,inner sep=0pt},
+        fov/.style={blue!60!black,dashed,thin},
+        lab/.style={font=\footnotesize,align=left,anchor=west},
+        >=stealth]
+        % mat dat va be ha canh
+        \draw[thick] (-0.8,0) -- (5.0,0);
+        \fill[gray!35] (0,0) rectangle (4.0,0.08);
+        \fill[black] (0.4,0.08) rectangle (2.0,0.13);
+        \node[font=\scriptsize,below] at (1.0,0) {ID~0 ($250$~mm)};
+        % kien hang va ID 1
+        \draw[fill=orange!25] (3.0,0.08) rectangle (3.6,0.5);
+        \fill[black] (3.05,0.5) rectangle (3.55,0.54);
+        \node[font=\scriptsize,below,align=center] at (3.4,0) {kiện hàng\\ID~1 ($80$~mm)};
+        % buoc 1
+        \node[drone] (d1) at (1.3,4.6) {};
+        \draw[thick] (1.1,4.51) -- (1.1,4.3) (1.5,4.51) -- (1.5,4.3);
+        \draw[fov] (1.3,4.51) -- (0.4,0.13) (1.3,4.51) -- (2.0,0.13);
+        \node[lab] at (5.3,4.7) {\textbf{(1)} Tiếp cận bằng ID~0};
+        \node[lab] at (5.3,4.25) {quan sát từ trên cao, hội tụ về tâm bệ};
+        % buoc 2
+        \node[drone] (d2) at (2.1,2.3) {};
+        \draw[thick] (1.9,2.21) -- (1.9,2.0) (2.3,2.21) -- (2.3,2.0);
+        \draw[fov] (2.1,2.21) -- (3.05,0.54) (2.1,2.21) -- (3.55,0.54);
+        \draw[->,thick] (1.3,4.4) .. controls (1.4,3.4) .. (2.05,2.45);
+        \node[lab] at (5.3,2.5) {\textbf{(2)} Chuyển sang ID~1 khi $z_C\leq0{,}8$~m};
+        \node[lab] at (5.3,2.05) {ID~1 thấy $\geq3$ khung hình mới liên tiếp};
+        % buoc 3
+        \node[drone] (d3) at (3.3,1.15) {};
+        \draw[thick] (3.1,1.06) -- (3.1,0.85) (3.5,1.06) -- (3.5,0.85);
+        \draw[fov] (3.3,1.06) -- (3.05,0.54) (3.3,1.06) -- (3.55,0.54);
+        \draw[->,thick] (2.1,2.1) .. controls (2.5,1.7) .. (3.2,1.3);
+        \node[lab] at (5.3,1.2) {\textbf{(3)} Chốt XY/yaw khi $z_C\leq0{,}40$~m};
+        \node[lab] at (5.3,0.75) {hạ thẳng đứng $0{,}05$~m/s đến khi PX4 báo landed};
+        % kich thuoc
+        \draw[<->] (4.0,0.54) -- node[right,font=\scriptsize] {$z_C$} (4.0,1.15);
+    \end{tikzpicture}
+    \caption{Nguyên lý hạ cánh bằng hai marker: ID~0 dẫn UAV từ trên cao về bệ hạ cánh, ID~1 trên kiện hàng căn chỉnh cơ cấu gắp ở tầm gần. Nét đứt biểu diễn trường nhìn của camera.}
+    \label{fig:two_marker_principle}
+\end{figure}
+
+\subsubsection{Thực hiện mô phỏng và đánh giá}
+
+\paragraph{Kịch bản và quy trình.}
+Thử nghiệm dùng cấu hình nêu trong Bảng~\ref{tab:experimental_conditions}. Trong lần chạy điển hình trình bày dưới đây, UAV được đưa lên độ cao khoảng $2{,}8$~m, lệch tâm bệ khoảng $2$~m theo phương ngang và lệch hướng mũi khoảng $90^\circ$ so với marker. Sau đó chu trình hạ cánh được kích hoạt thủ công qua các service enable, Offboard và start; không có thao tác nào trên QGroundControl từ khi vào Offboard đến khi disarm. Rosbag và log PX4 được ghi lại cho từng lần chạy, và các đồ thị được dựng bằng cùng một script từ rosbag.
+
+\paragraph{Diễn biến một lần chạy điển hình.}
+Hình~\ref{fig:sim_two_marker_tracking} và Hình~\ref{fig:sim_two_marker_range} trình bày một lần chạy hạ cánh thành công. Với ID~0, sai lệch ngang giảm từ khoảng $2$~m xuống dưới $0{,}05$~m sau khoảng $9$~s, sai lệch yaw hội tụ từ khoảng $90^\circ$ về dưới $3^\circ$, trong khi UAV giảm độ cao đều đặn. Khi khoảng cách camera--ID~0 xuống $0{,}8$~m, mục tiêu chuyển sang ID~1: sai lệch ngang nhảy lên khoảng $0{,}24$~m do độ lệch $0{,}215$~m giữa kiện hàng và tâm bệ rồi hội tụ về gần bằng không trong vài giây. Vị trí ngang và hướng mũi được chốt khi khoảng cách camera--ID~1 chạm ngưỡng $0{,}40$~m, sau đó UAV hạ thẳng đứng đến khi chạm đất. Sau khi chốt, ID~1 vẫn được quan sát và sai lệch ngang chỉ thay đổi rất nhỏ, cho thấy việc giữ vị trí ngang của bộ điều khiển bay ổn định trong giai đoạn không còn điều khiển bằng thị giác.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.85\textwidth]{images/sitl_marker/04-sim-two-marker-tracking.png}
+    \caption{Sai lệch bám marker trong một lần hạ cánh mô phỏng bằng hai marker: sai lệch theo hướng trước/trái, sai lệch yaw và độ lớn sai lệch ngang. Vạch cam đánh dấu thời điểm chuyển từ ID~0 sang ID~1, vạch tím là thời điểm chốt XY/yaw, vạch đỏ chấm là thời điểm UAV chạm đất.}
+    \label{fig:sim_two_marker_tracking}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.85\textwidth]{images/sitl_marker/04-sim-two-marker-range-altitude.png}
+    \caption{Khoảng cách camera--marker và độ cao ước lượng của PX4 trong cùng lần chạy. Đường chấm tím là ngưỡng chốt $0{,}40$~m của ID~1.}
+    \label{fig:sim_two_marker_range}
+\end{figure}
+
+\paragraph{Thực hiện lại kết quả}
+Cấu hình được chạy lặp lại nhiều lần; Bảng~\ref{tab:sim_two_marker_runs} tổng hợp năm lần chạy hợp lệ liên tiếp với ngưỡng chốt $0{,}40$~m. Cả năm lần đều đi hết chu trình: chuyển từ ID~0 sang ID~1, chốt vị trí, PID yêu cầu \texttt{Land} dựa trên bằng chứng chạm đất, PX4 báo landed và PID gửi lệnh disarm, không cần thao tác nào từ QGroundControl.
+
+\begin{table}[H]
+    \centering
+    \small
+    \caption{Kết quả năm lần hạ cánh mô phỏng bằng hai marker (ngưỡng chốt $0{,}40$~m)}
+    \label{tab:sim_two_marker_runs}
+    \begin{tabularx}{\textwidth}{>{\centering\arraybackslash}p{0.07\textwidth} *{5}{>{\centering\arraybackslash}X}}
+        \toprule
+        \textbf{Lần} & \textbf{Từ chốt đến yêu cầu Land (s)} & \textbf{Từ Land đến landed (s)} & \textbf{RMSE sai lệch ngang ID~1 (m)} & \textbf{Sai lệch ngang cuối (m)} & \textbf{Sai lệch yaw cuối ($^\circ$)} \\
+        \midrule
+        1 & 15,10 & 1,46 & 0,082 & 0,007 & 1,60 \\
+        2 & 12,25 & 1,52 & 0,068 & 0,037 & 1,90 \\
+        3 & 8,80  & 1,46 & 0,087 & 0,033 & 1,58 \\
+        4 & 9,00  & 1,48 & 0,080 & 0,043 & 2,12 \\
+        5 & 7,60  & 1,47 & 0,104 & 0,025 & 1,81 \\
+        \midrule
+        \textbf{TB} & 10,55 & 1,48 & 0,084 & 0,029 & 1,80 \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+Hình~\ref{fig:sim_two_marker_5runs_tracking} và Hình~\ref{fig:sim_two_marker_5runs_range} đặt năm lần chạy cạnh nhau trên cùng thang trục để so sánh. Cả năm lần có cùng diễn biến: sai lệch ngang và sai lệch yaw so với ID~0 giảm về gần $0$ trong khoảng $10$~s đầu; khi chuyển sang ID~1 sai lệch ngang nhảy lên khoảng $0{,}24$~m rồi hội tụ lại trong vài giây; sau thời điểm chốt các phép đo ID~1 chỉ còn dao động nhỏ quanh $0$. Điểm khác biệt rõ nhất là lần 2: sau khi chuyển sang ID~1, khoảng cách camera--marker giữ quanh $0{,}7$~m trong khoảng $12$~s trước khi giảm tiếp (Hình~\ref{fig:sim_two_marker_5runs_range}), nên thời gian từ chuyển marker đến chốt là $17$~s so với khoảng $7$--$8$~s ở các lần còn lại. Nguyên nhân của đoạn giữ độ cao này chưa được xác định từ dữ liệu hiện có.
+
+Hình~\ref{fig:sim_two_marker_5runs_3d} vẽ quỹ đạo ground-truth của Gazebo trong không gian ba chiều, chia theo ba pha: pha~1 là tiếp cận bằng ID~0, pha~2 là căn chỉnh theo ID~1 (từ lúc chuyển marker đến lúc chốt) và pha~3 là hạ thẳng đứng sau khi chốt. Mặt phẳng ranh giới pha~1/pha~2 và pha~2/pha~3 lấy ở độ cao trung bình lúc chuyển marker ($0{,}59$~m) và lúc chốt ($0{,}27$~m). Năm lần xuất phát ở các vị trí và hướng khác nhau nhưng đều dồn về cùng một đường hạ gần thẳng đứng; điểm chạm đất đầu tiên của cả năm lần nằm trong bán kính $0{,}023$~m quanh điểm chạm trung bình (điểm tham chiếu trong hình). Đây là độ lặp lại giữa các lần chạy, không phải sai lệch so với tâm kiện hàng.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.93\textwidth]{images/sitl_marker/04-sim-two-marker-5runs_tracking_overview.png}
+    \caption{Sai lệch bám marker của năm lần hạ cánh mô phỏng bằng hai marker (cùng thang trục): sai lệch theo hướng trước/trái, sai lệch yaw và độ lớn sai lệch ngang. Vạch cam: chuyển ID~0 sang ID~1; vạch tím: chốt XY/yaw; vạch đỏ chấm: chạm đất lần đầu.}
+    \label{fig:sim_two_marker_5runs_tracking}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.93\textwidth]{images/sitl_marker/04-sim-two-marker-5runs_range_altitude_overview.png}
+    \caption{Khoảng cách camera--marker và độ cao PX4 ước lượng của năm lần hạ cánh mô phỏng (cùng thang trục). Đường chấm tím là ngưỡng chốt $0{,}40$~m của ID~1; trục thời gian theo đồng hồ ULog.}
+    \label{fig:sim_two_marker_5runs_range}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.85\textwidth]{images/sitl_marker/04-sim-two-marker-5runs_trajectory_3d_overview.png}
+    \caption{Quỹ đạo ground-truth của năm lần hạ cánh mô phỏng bằng hai marker, từ lúc PID bắt đầu đến lúc chạm đất lần đầu. Ba mặt phẳng ngăn cách pha~1 (ID~0), pha~2 (ID~1) và pha~3 (sau khi chốt); điểm đỏ là vị trí chạm đất trung bình.}
+    \label{fig:sim_two_marker_5runs_3d}
+\end{figure}
+
+\paragraph{Đánh giá.}
+So với cấu hình một marker, cấu hình hai marker có hai cải thiện chính. Thứ nhất, bộ điều khiển hội tụ về tâm mục tiêu ở tầm gần mà không phụ thuộc vào việc marker lớn còn nằm đủ trong ảnh: ID~0 dẫn UAV về gần bệ, còn ID~1 có kích thước nhỏ phù hợp với khoảng cách tiếp cận cuối. Thứ hai, mục tiêu căn chỉnh là kiện hàng chứ không phải tâm bệ, thể hiện ở bước nhảy sai lệch $0{,}24$~m khi chuyển marker và hội tụ lại về gần bằng không. Sai lệch ngang cuối trung bình là $0{,}029$~m, lớn nhất $0{,}043$~m, và sai lệch yaw cuối không vượt $2{,}2^\circ$.
+
+Thứ ba, pha hạ cuối có phản hồi thị giác ở tầm gần nên chạm đất êm hơn rõ rệt. Cùng một phép đo ULog như ở mục~\ref{sec:single_marker_limit} cho thấy trong năm lần chạy, vận tốc chạm đất trung bình chỉ khoảng $0{,}06$~m/s (từ $0{,}03$ đến $0{,}13$~m/s), gia tốc đỉnh gần bằng $1$~g ở bốn lần (không có xung va chạm) và lớn nhất $2{,}5$~g ở một lần, UAV không nảy lên quá $0{,}03$~m, và PX4 báo landed sau $4{,}4$--$10{,}7$~s kể từ lúc chạm đất mà không cần chuyển chế độ thủ công. Bảng~\ref{tab:touchdown_comparison} so sánh hai cấu hình.
+
+\begin{table}[H]
+    \centering
+    \small
+    \caption{So sánh va chạm khi chạm đất giữa marker đơn và hai marker (mô phỏng)}
+    \label{tab:touchdown_comparison}
+    \begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{0.32\textwidth} >{\centering\arraybackslash}X >{\centering\arraybackslash}X}
+        \toprule
+        \textbf{Chỉ tiêu} & \textbf{Marker đơn $25$~cm (3 lần)} & \textbf{Hai marker (5 lần)} \\
+        \midrule
+        Vận tốc chạm đất (m/s) & $0{,}12$--$0{,}36$ & $0{,}03$--$0{,}13$ (TB $0{,}06$) \\
+        Gia tốc đỉnh (g) & $1{,}0$--$3{,}7$ & $1{,}0$--$2{,}5$ (4/5 lần $\approx1{,}0$) \\
+        Nảy lên sau chạm (m) & $\leq0{,}42$ & $\leq0{,}03$ \\
+        Từ chạm đến landed (s) & $28$--$53$, cần Land thủ công; một lần không có & $4{,}4$--$10{,}7$ (TB $5{,}9$), tự động \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+\paragraph{Giới hạn của kết quả mô phỏng.}
+Các kết quả trên cần được đọc kèm những giới hạn sau:
+\begin{itemize}
+    \item Sai lệch ngang cuối lớn nhất ($0{,}043$~m) đã lớn hơn nửa cạnh kiện hàng ($0{,}04$~m). Việc kiện hàng nằm giữa cơ cấu gắp và khả năng gắp thành công \emph{chưa được kiểm chứng}, vì mô hình cơ cấu gắp chưa được mô phỏng; đây là phần cần kiểm tra trên phần cứng.
+    \item Một số lần chạy bị loại khỏi thống kê do PX4 SITL báo timeout gia tốc kế (\texttt{Accel \#0 fail: TIMEOUT}) hoặc bag bị cắt; đây là lỗi của môi trường mô phỏng, không phải của bộ điều khiển, và được ghi riêng trong tài liệu kiểm chứng.
+    \item PX4 trong chế độ Offboard chỉ báo \texttt{ground\_contact} khi lệnh giảm độ cao đủ lớn (khoảng $0{,}275$~m/s trở lên), nên ở vận tốc hạ $0{,}05$~m/s hệ thống dùng bằng chứng giảm độ cao bị chặn kéo dài để yêu cầu \texttt{Land}. Cơ chế này cần được kiểm chứng lại với cảm biến và mặt đất thực.
+    \item Mô phỏng chưa có nhiễu gió, rung động, thay đổi ánh sáng và sai số hiệu chuẩn camera như thực tế; các ngưỡng và hệ số điều khiển do đó cần được hiệu chỉnh lại trong các thử nghiệm bay thật ở các mục sau.
+\end{itemize}
 
 \subsection{Thử nghiệm bay theo từng giai đoạn}
 
-Thử nghiệm bay được chia thành năm giai đoạn. Chỉ chuyển sang giai đoạn tiếp theo khi giai đoạn trước đã đạt yêu cầu và không xuất hiện lỗi nguồn, nhiệt độ, truyền thông hoặc sai chiều điều khiển. Mỗi lần thử phải có người điều khiển sẵn sàng chuyển UAV về Position mode hoặc disarm khi cần thiết.
+Sau khi cấu hình marker và logic hạ cánh đã được kiểm chứng trong mô phỏng, thử nghiệm bay thật được chia thành năm giai đoạn. Chỉ chuyển sang giai đoạn tiếp theo khi giai đoạn trước đã đạt yêu cầu và không xuất hiện lỗi nguồn, nhiệt độ, truyền thông hoặc sai chiều điều khiển. Mỗi lần thử phải có người điều khiển sẵn sàng chuyển UAV về Position mode hoặc disarm khi cần thiết.
 
 \subsubsection{Bay giữ vị trí và chỉ quan sát ArUco}
 
@@ -399,17 +577,17 @@ UAV cất cánh và giữ vị trí bằng Position mode; PID và PX4 bridge cho
 
 Sau khi detector hoạt động ổn định, chỉ vòng điều khiển ngang được kích hoạt, còn độ cao được giữ cố định bởi PX4. UAV được đặt lệch tâm marker theo từng hướng với độ lệch nhỏ, sau đó quan sát khả năng hội tụ, độ vọt lố và dao động. Nếu UAV đi xa marker hoặc dao động tăng dần, phải dừng thử nghiệm và kiểm tra lại dấu biến đổi tọa độ cùng hệ số PID.
 
-\subsubsection{Tiếp cận bằng thị giác}
+\subsubsection{Tiếp cận bằng thị giác và chuyển marker}
 
-Ở bước này, UAV được phép giảm độ cao nhưng quá trình được dừng tại khoảng $0{,}5$~m so với marker. Các đại lượng cần đánh giá là sai số ngang trong khi giảm độ cao, vận tốc hạ, số lần mất marker và khả năng duy trì marker trong vùng nhìn. Kết quả được dùng để hiệu chỉnh PID và ngưỡng alignment trước khi cho phép chuyển sang pha hạ cuối.
+Ở bước này, UAV được phép giảm độ cao theo marker ID~0 và thực hiện chuyển mục tiêu sang ID~1 khi khoảng cách camera--ID~0 không vượt $0{,}8$~m, nhưng quá trình được dừng ở khoảng $0{,}5$~m so với marker, cao hơn ngưỡng chốt vị trí $0{,}40$~m. Các đại lượng cần đánh giá là sai số ngang trong khi giảm độ cao, bước nhảy sai lệch khi chuyển từ ID~0 sang ID~1, thời gian hội tụ sau khi chuyển, vận tốc hạ, số lần mất marker và khả năng duy trì cả hai marker trong vùng nhìn. Kết quả được dùng để hiệu chỉnh PID, ngưỡng chuyển marker và ngưỡng alignment trước khi cho phép chuyển sang pha chốt vị trí.
 
-\subsubsection{Kiểm tra chuyển pha tại 0,3 m}
+\subsubsection{Kiểm tra chốt vị trí tại 0,40 m}
 
-Khi khoảng cách từ điểm tiếp xúc cơ cấu gắp đến marker còn khoảng $0{,}3$~m, sai số ngang nhỏ hơn ngưỡng và điều kiện được duy trì đủ số frame, hệ thống phải chốt $X,Y$ và yaw hiện tại. Sau khi chuyển pha, có thể che marker có kiểm soát để xác nhận bộ điều khiển không quay lại tìm mục tiêu mà tiếp tục giữ vị trí ngang đã chốt. Thử nghiệm phải được dừng nếu local position không hợp lệ hoặc UAV có xu hướng trôi vượt giới hạn an toàn.
+Khi marker ID~1 có khoảng cách camera--marker không quá $0{,}40$~m, sai lệch ngang không quá $0{,}08$~m, sai lệch yaw không quá $0{,}12$~rad và các điều kiện này được duy trì đủ năm khung hình liên tiếp, hệ thống phải chốt $X,Y$ và yaw hiện tại rồi mới chuyển sang hạ thẳng đứng. Sau khi chốt, các phép đo ID~1 chỉ được ghi nhận để phủ quyết khi UAV còn trên không, không tham gia điều khiển ngang; vì vậy có thể che marker có kiểm soát để xác nhận bộ điều khiển không quay lại tìm mục tiêu mà tiếp tục giữ vị trí ngang đã chốt. Thử nghiệm phải được dừng nếu local position không hợp lệ hoặc UAV có xu hướng trôi vượt giới hạn an toàn. Vì ngưỡng $0{,}40$~m được chọn trong mô phỏng, cần kiểm tra lại khoảng cách camera--marker và khoảng hở thực của cơ cấu gắp trên UAV thật trước khi dùng giá trị này cho hạ cánh hoàn chỉnh.
 
 \subsubsection{Hạ cánh hoàn chỉnh}
 
-UAV bắt đầu từ nhiều vị trí lệch khác nhau và thực hiện toàn bộ chu trình từ khóa marker, tiếp cận bằng thị giác, chuyển pha, hạ thẳng đứng đến xác nhận landed. Toàn bộ topic liên quan được ghi bằng rosbag. Sau mỗi lần thử, cần đo sai số giữa tâm marker và điểm tiếp xúc của cơ cấu gắp, thời gian hạ cánh, số lần mất marker, trạng thái cuối của máy trạng thái và việc PX4 có disarm đúng điều kiện hay không.
+UAV bắt đầu từ nhiều vị trí lệch khác nhau và thực hiện toàn bộ chu trình từ khóa marker, tiếp cận bằng thị giác, chuyển marker, chốt vị trí, hạ thẳng đứng đến xác nhận landed. Toàn bộ topic liên quan được ghi bằng rosbag. Sau mỗi lần thử, cần đo sai số giữa tâm marker và điểm tiếp xúc của cơ cấu gắp, thời gian hạ cánh, số lần mất marker, trạng thái cuối của máy trạng thái và việc PX4 có disarm đúng điều kiện hay không.
 
 \subsection{Kết quả hạ cánh}
 
