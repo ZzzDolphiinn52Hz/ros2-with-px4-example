@@ -58,6 +58,7 @@ Commands:
   sim-landing-start Explicitly start the enabled landing state machine.
   sim-landing-abort Explicitly abort landing and publish zero cmd_vel.
   sim-landing-record Record landing/PX4 topics until Ctrl+C.
+                     Set UAV_RECORD_IMAGES=1 to include raw camera images.
   unit-test         Run tests for the four project packages.
   shell             Open a ROS workspace shell.
   stop              Stop Compose services.
@@ -527,9 +528,15 @@ case "$command" in
     mkdir -p "$record_root"
     record_path="$record_root/landing_$(date +%Y%m%d_%H%M%S)"
     echo "Recording to: $record_path"
+    image_topics=()
+    if [[ "${UAV_RECORD_IMAGES:-0}" == "1" ]]; then
+      image_topics=(/camera/down/image_raw)
+      echo "Recording raw camera images; monitor available disk space."
+    fi
     exec ros2 bag record -o "$record_path" \
+      "${image_topics[@]}" /uav/sim/clock \
       /camera/down/camera_info \
-      /uav/aruco/target_pose /uav/aruco/status \
+      /uav/aruco/target_pose /uav/aruco/secondary_pose /uav/aruco/status \
       /uav/aruco/landing_state /uav/aruco/landing_status \
       /aruco_land/cmd_vel \
       /fmu/out/vehicle_status_v1 \

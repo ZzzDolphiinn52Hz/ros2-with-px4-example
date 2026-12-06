@@ -44,6 +44,9 @@ class ArucoDetectorNode(Node):
         self.declare_parameter('dictionary', 'DICT_5X5_50')
         self.declare_parameter('marker_size_m', 0.08)
         self.declare_parameter('target_marker_id', 0)
+        self.declare_parameter('secondary_marker_id', -1)
+        self.declare_parameter('secondary_marker_size_m', 0.08)
+        self.declare_parameter('secondary_pose_topic', '/uav/aruco/secondary_pose')
         self.declare_parameter('publish_debug_topics', False)
         self.declare_parameter('publish_debug_image', False)
         self.declare_parameter('maximum_processing_rate_hz', 15.0)
@@ -59,6 +62,11 @@ class ArucoDetectorNode(Node):
             raise ValueError('marker_size_m must be positive')
         self._marker_size = marker_size
         self._target_id = int(self.get_parameter('target_marker_id').value)
+        self._secondary_id = int(self.get_parameter('secondary_marker_id').value)
+        self._secondary_size = float(self.get_parameter('secondary_marker_size_m').value)
+        if (self._secondary_id >= 0 and
+                (self._secondary_id == self._target_id or self._secondary_size <= 0)):
+            raise ValueError('secondary marker must have a distinct ID and positive size')
         self._publish_debug_topics = bool(
             self.get_parameter('publish_debug_topics').value)
         self._publish_debug = bool(
@@ -134,6 +142,10 @@ class ArucoDetectorNode(Node):
         self._target = self.create_publisher(
             PoseStamped,
             str(self.get_parameter('target_pose_topic').value), 10)
+        self._secondary = (self.create_publisher(
+            PoseStamped,
+            str(self.get_parameter('secondary_pose_topic').value), 10)
+            if self._secondary_id >= 0 else None)
         self._status = self.create_publisher(
             DiagnosticArray,
             str(self.get_parameter('status_topic').value), 10)
@@ -258,23 +270,35 @@ class ArucoDetectorNode(Node):
         target_visible = False
 
         if flat_ids:
-            rvecs, tvecs, _ = self._cv2.aruco.estimatePoseSingleMarkers(
-                corners, self._marker_size, self._camera_matrix,
-                self._distortion)
-            for marker_id, rvec, tvec in zip(flat_ids, rvecs, tvecs):
+            measured = []
+            for marker_id, marker_corners in zip(flat_ids, corners):
+                size = (self._secondary_size if marker_id == self._secondary_id
+                        else self._marker_size)
+                marker_rvecs, marker_tvecs, _ = (
+                    self._cv2.aruco.estimatePoseSingleMarkers(
+                        [marker_corners], size, self._camera_matrix,
+                        self._distortion))
+                measured.append((marker_id, size, marker_rvecs[0], marker_tvecs[0]))
+            rvecs = np.asarray([item[2] for item in measured]).reshape(-1, 3)
+            tvecs = np.asarray([item[3] for item in measured]).reshape(-1, 3)
+            for marker_id, size, rvec, tvec in measured:
                 if marker_id == self._target_id:
                     target = PoseStamped()
                     target.header = header
                     target.pose = self._pose(rvec, tvec)
                     self._target.publish(target)
                     target_visible = True
-                    break
+                elif marker_id == self._secondary_id and self._secondary is not None:
+                    secondary = PoseStamped()
+                    secondary.header = header
+                    secondary.pose = self._pose(rvec, tvec)
+                    self._secondary.publish(secondary)
             if self._debug is not None:
                 self._cv2.aruco.drawDetectedMarkers(bgr, corners, ids)
-                for rvec, tvec in zip(rvecs, tvecs):
+                for marker_id, size, rvec, tvec in measured:
                     self._cv2.drawFrameAxes(
                         bgr, self._camera_matrix, self._distortion,
-                        rvec, tvec, self._marker_size * 0.5)
+                        rvec, tvec, size * 0.5)
 
         if self._publish_debug_topics:
             id_message = Int32MultiArray()

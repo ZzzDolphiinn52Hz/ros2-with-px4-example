@@ -88,6 +88,13 @@ def ros_yaw_rate_to_ned(yaw_rate_enu: float) -> float:
     return -yaw_rate_enu
 
 
+def land_request_allowed(enabled: bool, latched: bool, armed: bool,
+                         nav_state: int, position_valid: bool) -> bool:
+    """Gate PX4 Land on a currently controlled, armed Offboard descent."""
+    return (enabled and latched and armed and position_valid
+            and nav_state == VehicleStatus.NAVIGATION_STATE_OFFBOARD)
+
+
 def integrate_altitude_target(
     target_z_ned: float,
     velocity_up: float,
@@ -323,6 +330,8 @@ class CmdVelToPx4(Node):
         self.create_service(
             Trigger, '~/request_posctl', self._on_request_posctl)
         self.create_service(
+            Trigger, '~/request_land', self._on_request_land)
+        self.create_service(
             Trigger, '~/latch_xy_yaw', self._on_latch_xy_yaw)
         self.create_service(
             Trigger, '~/release_xy_yaw', self._on_release_xy_yaw)
@@ -464,12 +473,12 @@ class CmdVelToPx4(Node):
 
     def _publish_vehicle_command(
             self, command_id: int, param1: float = 0.0,
-            param2: float = 0.0) -> None:
+            param2: float = 0.0, param3: float = 0.0) -> None:
         command = VehicleCommand()
         command.timestamp = self._now_us()
         command.param1 = float(param1)
         command.param2 = float(param2)
-        command.param3 = 0.0
+        command.param3 = float(param3)
         command.param4 = 0.0
         command.param5 = 0.0
         command.param6 = 0.0
@@ -585,6 +594,31 @@ class CmdVelToPx4(Node):
         )
         response.success = True
         response.message = 'POSCTL mode request published; verify nav_state=2'
+        self.get_logger().warning(response.message)
+        return response
+
+    def _on_request_land(
+        self,
+        request: Trigger.Request,
+        response: Trigger.Response,
+    ) -> Trigger.Response:
+        del request
+        status = self._vehicle_status
+        if (status is None or not land_request_allowed(
+                self._enabled, self._xy_yaw_latched,
+                status.arming_state == VehicleStatus.ARMING_STATE_ARMED,
+                int(status.nav_state), self._position_is_valid())):
+            response.success = False
+            response.message = (
+                'Land requires armed Offboard, enabled adapter, latched '
+                'XY/yaw and valid local position')
+            return response
+        # Same AUTO/LAND custom-mode request used by QGC; the PID checks
+        # NAVIGATION_STATE_AUTO_LAND before treating the handoff as accepted.
+        self._publish_vehicle_command(
+            VehicleCommand.VEHICLE_CMD_DO_SET_MODE, 209.0, 4.0, 6.0)
+        response.success = True
+        response.message = 'PX4 Land mode requested; verify nav_state=18'
         self.get_logger().warning(response.message)
         return response
 

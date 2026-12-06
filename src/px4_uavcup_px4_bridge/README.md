@@ -16,6 +16,8 @@ Các service chính:
 - `/cmd_vel_to_px4/enable`
 - `/cmd_vel_to_px4/request_offboard`
 - `/cmd_vel_to_px4/request_posctl`
+- `/cmd_vel_to_px4/request_land` (chỉ khi armed, Offboard, adapter enabled,
+  XY/yaw latched và local position hợp lệ; SITL PID gọi gần mặt đất)
 - `/cmd_vel_to_px4/latch_xy_yaw`
 - `/cmd_vel_to_px4/release_xy_yaw`
 - `/cmd_vel_to_px4/request_disarm`

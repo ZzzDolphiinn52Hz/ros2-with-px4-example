@@ -10,6 +10,7 @@ from px4_uavcup_px4_bridge.cmd_vel_to_px4 import (
     initial_target_z_ned,
     integrate_altitude_target,
     latched_position_velocity,
+    land_request_allowed,
     px4_quaternion_to_heading_ned,
     ros_up_to_ned_down,
     ros_yaw_rate_to_ned,
@@ -121,3 +122,17 @@ def test_latched_setpoint_holds_xy_yaw_and_uses_velocity_z():
 def test_latched_setpoint_rejects_non_finite_values():
     with pytest.raises(ValueError):
         latched_position_velocity(math.nan, 0.0, 0.0, 0.0)
+
+
+@pytest.mark.parametrize('enabled,latched,armed,nav_state,position_valid,expected', [
+    (True, True, True, 14, True, True),
+    (False, True, True, 14, True, False),
+    (True, False, True, 14, True, False),
+    (True, True, False, 14, True, False),
+    (True, True, True, 2, True, False),
+    (True, True, True, 14, False, False),
+])
+def test_land_request_requires_explicit_armed_latched_offboard(
+        enabled, latched, armed, nav_state, position_valid, expected):
+    assert land_request_allowed(
+        enabled, latched, armed, nav_state, position_valid) is expected

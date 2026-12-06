@@ -18,6 +18,7 @@ Raw frame đi qua Unix socket, không truyền ảnh qua Wi-Fi/DDS trong profile
 | `/uav/depth/relative_corridor` | corridor tránh vật cản tương đối |
 | `/uav/depth/status` | FPS, latency và trạng thái ZipDepth |
 | `/uav/aruco/target_pose` | pose marker ID mục tiêu trong optical frame |
+| `/uav/aruco/secondary_pose` | pose ID 1 riêng, chỉ bật trong Gazebo hai marker |
 | `/uav/aruco/status` | marker count, target visibility và latency |
 
 Raw depth, visualization, pointcloud, ArUco ID/rvec/tvec và debug image đều là
@@ -49,6 +50,9 @@ control. Nếu đổi sensor, mode ảnh hoặc gá camera thì phải calibrate
 Marker mục tiêu hiện dùng `DICT_5X5_50`, ID~0, với cạnh đen ngoài 80 mm
 (`marker_size_m: 0.08`). Khi in phải chọn Actual size/100% và đo lại hai cạnh
 bằng thước trước khi thu pose.
+
+Trong Gazebo, ID 0 có cạnh 250 mm và ID 1 trên kiện nhỏ có cạnh 80 mm.
+Detector dùng kích thước riêng cho từng ID; profile Pi chỉ xuất ID 0.
 
 Chạy GUI calibration IMX500 sau khi camera host server đã hoạt động:
 
