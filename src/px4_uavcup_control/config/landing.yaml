@@ -2,15 +2,26 @@ aruco_landing_pid:
   ros__parameters:
     enabled: false
     target_pose_topic: /uav/aruco/target_pose
+    # Empty on Pi; the SITL launch enables ID 1 and overrides the range gate.
+    secondary_pose_topic: ''
+    secondary_switch_distance_m: 0.5
+    secondary_confirmation_frames: 3
+    secondary_switch_fresh_s: 0.35
     cmd_vel_topic: /aruco_land/cmd_vel
     publish_rate_hz: 20.0
-    marker_timeout_s: 0.35
+    # Keep the last valid visual pose for up to 2 s before aborting visual
+    # approach. This absorbs occasional detector/frame gaps in SITL.
+    marker_timeout_s: 2.0
     horizontal_kp: 0.55
     horizontal_ki: 0.02
     horizontal_kd: 0.08
     horizontal_integral_limit_m_s: 0.3
     maximum_horizontal_speed_m_s: 0.35
     horizontal_deadband_m: 0.025
+    yaw_kp_rad_s_per_rad: 0.6
+    maximum_yaw_rate_rad_s: 0.25
+    yaw_deadband_rad: 0.04
+    blind_transition_yaw_tolerance_rad: 0.12
     descent_alignment_radius_m: 0.15
     vertical_kp: 0.35
     maximum_descent_speed_m_s: 0.20
@@ -26,8 +37,20 @@ aruco_landing_pid:
     blind_descent_speed_m_s: 0.10
     touchdown_descent_speed_m_s: 0.05
     maximum_blind_descent_duration_s: 12.0
+    # Remains off in the shared/Pi profile. SITL launch opts in below.
+    px4_land_handoff_enabled: false
+    # SITL opts in to ID 1 visual final descent. After XY/yaw latch, PID
+    # continues Z descent until PX4 reports ground contact, then requests Land.
+    visual_land_handoff_enabled: false
+    visual_land_handoff_range_m: 0.18
+    px4_land_handoff_descent_m: 0.15
+    px4_land_handoff_min_duration_s: 1.0
+    px4_land_mode_timeout_s: 3.0
+    px4_landed_timeout_s: 15.0
+    request_land_service: /cmd_vel_to_px4/request_land
     land_detected_topic: /fmu/out/vehicle_land_detected
     local_position_topic: /fmu/out/vehicle_local_position_v1
+    vehicle_status_topic: /fmu/out/vehicle_status_v1
     latch_xy_yaw_service: /cmd_vel_to_px4/latch_xy_yaw
     release_xy_yaw_service: /cmd_vel_to_px4/release_xy_yaw
     disarm_service: /cmd_vel_to_px4/request_disarm

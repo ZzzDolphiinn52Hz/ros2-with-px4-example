@@ -9,8 +9,9 @@ Offboard.
 
 - Host: Ubuntu 22.04, ROS 2 Humble, Gazebo Sim 8 (Harmonic).
 - Vehicle: PX4 X500 with a centred, downward camera.
-- Camera: 1280x960, 15 Hz, image-top aligned with the vehicle nose.
-- Marker: `DICT_5X5_50`, ID 0, 80 mm black outer square on a 120 mm white top.
+- Camera: 640x480, 15 Hz, image-top aligned with the vehicle nose.
+- Markers: `DICT_5X5_50` ID 0, 250 mm on a 330 mm white pad; ID 1,
+  80 mm on an adjacent static 8×8×5 cm package.
 - Transport: PX4 SITL to Micro XRCE-DDS Agent over UDP port 8888.
 
 The detector world supports the disarmed vehicle on an invisible collision
@@ -96,6 +97,10 @@ cd ~/ros2_ws
 
 This launch contains only the camera adapter and detector. It creates no
 publisher to `/fmu/in/*`.
+When both markers are in view, `/uav/aruco/target_pose` carries ID 0 and
+`/uav/aruco/secondary_pose` carries ID 1. The `/uav/aruco/ids` debug topic
+can show both IDs; ID 1 may be too small at the initial height and should be
+checked again with the camera closer to the target.
 
 ## Collect the combined evidence
 

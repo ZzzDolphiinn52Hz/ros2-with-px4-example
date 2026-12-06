@@ -53,6 +53,13 @@ The landing controller never creates its own PX4 publisher path. Starting
 landing does not request Offboard. The adapter requires explicit enable and a
 separate explicit Offboard request.
 
+The SITL landing launch also publishes an 80 mm ID 1 pose on
+`/uav/aruco/secondary_pose`. The controller starts with the 250 mm ID 0 pose
+and switches once to ID 1 after proximity and fresh detection gates. The
+shared Raspberry Pi configuration remains on ID 0 alone.
+SITL tracks ID 1 visually through near-contact range, then latches XY/yaw
+and requests PX4 Land. It does not enter the PID blind-descent phase.
+
 ### Relative obstacle guidance
 
 ```text

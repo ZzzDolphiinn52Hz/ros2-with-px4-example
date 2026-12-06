@@ -51,6 +51,11 @@ def generate_launch_description() -> LaunchDescription:
                 'image_topic': '/camera/down/image_raw',
                 'camera_info_topic': '/camera/down/camera_info',
                 'camera_frame_id': 'down_camera_optical_frame',
+                # Gazebo carries the 250 mm simulation target. The real Pi
+                # profile keeps the calibrated 80 mm target in aruco.yaml.
+                'marker_size_m': 0.25,
+                'secondary_marker_id': 1,
+                'secondary_marker_size_m': 0.08,
                 'publish_debug_topics': True,
                 'publish_debug_image': ParameterValue(
                     LaunchConfiguration('publish_debug_image'),
@@ -64,6 +69,21 @@ def generate_launch_description() -> LaunchDescription:
             output='screen',
             parameters=[landing_config, {
                 'capture_clock_topic': '/uav/sim/clock',
+                'secondary_pose_topic': '/uav/aruco/secondary_pose',
+                'secondary_switch_distance_m': 0.8,
+                'maximum_descent_speed_m_s': 0.10,
+                'secondary_maximum_descent_speed_m_s': 0.05,
+                # Continue tracking ID 1 to ~15 cm gripper clearance, then
+                # latch XY/yaw and continue PID Z descent to contact.
+                'visual_land_handoff_enabled': True,
+                'visual_land_handoff_range_m': 0.30,
+                'px4_land_handoff_enabled': True,
+                # PX4 reports ground_contact in Offboard only for descent
+                # setpoints >= 1.1 * LNDMC_Z_VEL_MAX (0.275 m/s). At 0.05 m/s
+                # the PID requests Land after a sustained stalled descent
+                # (touchdown_* defaults in aruco_pid_node.py); disarm still
+                # needs PX4 landed=true. Without evidence it aborts to hold.
+                'visual_final_descent_timeout_s': 30.0,
             }],
         ),
         Node(

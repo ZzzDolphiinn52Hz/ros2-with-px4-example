@@ -2,9 +2,10 @@
 
 Use this checkpoint with `AGENTS.md` and `./uavcup context` when starting a new
 chat or agent session. The active feature is `specs/005-gazebo-aruco-landing-e2e/`
-on branch `feature/sitl-aruco-1280x960`, based on `dcd22d3`. This checkpoint
-and the 1280×960 Gazebo camera update are on the same branch. The Raspberry Pi
-camera profile remains at its calibrated 640×480 settings.
+on branch `feature/sitl-aruco-1280x960`, based on `dcd22d3`. Historical
+1280×960 evidence remains on the branch, but the current Gazebo profile is
+restored to 640×480 with a 250 mm simulation marker. The Raspberry Pi camera
+and physical target profile remains calibrated at 640×480 and 80 mm.
 
 ## What is verified
 
@@ -21,6 +22,10 @@ camera profile remains at its calibrated 640×480 settings.
 - The camera bridge keeps the newest frame, and simulated readiness/PID reject
   captures older than 0.35 s against the Gazebo clock. These guards passed
   their regression tests. No physical Pi flight validation followed.
+- The current detector-only profile verified 640×480 `rgb8`, the original
+  `horizontal_fov=1.1760` and measured 640×480 intrinsics, with ID 0 visible
+  using the 160 mm simulation target. The simulation launch overrides
+  `marker_size_m=0.16`; the real Pi `aruco.yaml` remains `0.08`.
 
 ## Flight test and control-link findings
 
@@ -75,5 +80,6 @@ and Pi synchronization remain **NOT RUN**.
 > diagnose QGC `MANUAL_CONTROL` cadence while SITL is disarmed; the latest
 > 30-second check saw `manual_control_signal_lost` in 54/107 samples and a
 > roughly 2.9-second gap. Do not arm or change failsafe parameters while
-> diagnosing. Preserve the real Pi camera settings and use the 1280×960
-> Gazebo profile. Report measurements and propose the next safe test.
+> diagnosing. Preserve the real Pi camera/target settings and use the current
+> 640×480 Gazebo profile with the 250 mm simulation marker. Report measurements
+> and propose the next safe test.

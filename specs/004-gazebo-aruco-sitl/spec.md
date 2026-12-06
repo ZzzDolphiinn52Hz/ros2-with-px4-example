@@ -21,7 +21,8 @@ landing-controller and PX4 topic contracts.
 ## Phase 2 Acceptance Criteria
 
 - A workspace-owned world contains a `DICT_5X5_50`, ID 0 marker whose black
-  outer square is 80 mm.
+  outer square is 250 mm. The real Pi detector profile remains independently
+  calibrated for the physical 80 mm target.
 - The X500 camera is 640x480 at 15 Hz, looks down from the vehicle center, and
   has image-top aligned with body forward.
 - Gazebo image and camera-info messages reach the existing detector through

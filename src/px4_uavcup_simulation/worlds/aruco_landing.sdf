@@ -11,7 +11,7 @@
     <atmosphere type="adiabatic"/>
     <scene>
       <grid>true</grid>
-      <ambient>0.55 0.55 0.55 1</ambient>
+      <ambient>0.75 0.75 0.75 1</ambient>
       <background>0.70 0.78 0.90 1</background>
       <shadows>true</shadows>
     </scene>

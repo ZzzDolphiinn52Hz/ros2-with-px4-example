@@ -4,23 +4,23 @@
     <static>true</static>
     <link name="cargo_link">
       <collision name="cargo_collision">
-        <pose>0 0 0.05 0 0 0</pose>
-        <geometry><box><size>0.12 0.12 0.10</size></box></geometry>
+        <pose>0 0 0.001 0 0 0</pose>
+        <geometry><box><size>0.33 0.33 0.002</size></box></geometry>
       </collision>
       <visual name="cargo_white_backing">
-        <pose>0 0 0.05 0 0 0</pose>
-        <geometry><box><size>0.12 0.12 0.10</size></box></geometry>
+        <pose>0 0 0.001 0 0 0</pose>
+        <geometry><box><size>0.33 0.33 0.002</size></box></geometry>
         <material>
           <ambient>1 1 1 1</ambient>
           <diffuse>1 1 1 1</diffuse>
           <specular>0.05 0.05 0.05 1</specular>
         </material>
       </visual>
-      <!-- OpenCV marker_size_m is the 80 mm black outer square. -->
+      <!-- OpenCV marker_size_m is the 250 mm black outer square. -->
       <visual name="aruco_5x5_50_id_0">
-        <pose>0 0 0.1005 0 0 0</pose>
+        <pose>0 0 0.0025 0 0 0</pose>
         <geometry>
-          <plane><normal>0 0 1</normal><size>0.08 0.08</size></plane>
+          <plane><normal>0 0 1</normal><size>0.25 0.25</size></plane>
         </geometry>
         <material>
           <ambient>1 1 1 1</ambient>
@@ -33,6 +33,27 @@
               <metalness>0.0</metalness>
             </metal>
           </pbr>
+        </material>
+      </visual>
+      <!-- 8 x 8 x 5 cm package next to the ID 0 pad; 1 cm clear gap. -->
+      <collision name="small_package_collision">
+        <pose>0.215 0 0.025 0 0 0</pose>
+        <geometry><box><size>0.08 0.08 0.05</size></box></geometry>
+      </collision>
+      <visual name="small_package_body">
+        <pose>0.215 0 0.025 0 0 0</pose>
+        <geometry><box><size>0.08 0.08 0.05</size></box></geometry>
+        <material><ambient>1 1 1 1</ambient><diffuse>1 1 1 1</diffuse></material>
+      </visual>
+      <visual name="aruco_5x5_50_id_1">
+        <pose>0.215 0 0.051 0 0 0</pose>
+        <geometry><plane><normal>0 0 1</normal><size>0.08 0.08</size></plane></geometry>
+        <material>
+          <ambient>1 1 1 1</ambient><diffuse>1 1 1 1</diffuse>
+          <pbr><metal>
+            <albedo_map>model://aruco_cargo_80mm/materials/textures/aruco_5x5_50_id_1.png</albedo_map>
+            <roughness>1.0</roughness><metalness>0.0</metalness>
+          </metal></pbr>
         </material>
       </visual>
     </link>
