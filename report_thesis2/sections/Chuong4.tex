@@ -232,6 +232,94 @@ Các giá trị trung bình của hai thành phần lệnh ngang được trình
 
 Trong lần thử multidirectional, $x$ thay đổi từ $-0{,}242$ đến $0{,}272$~m và $y$ từ $-0{,}161$ đến $0{,}342$~m; marker vẫn được nhận ở cả $233/233$ mẫu pose và bộ điều khiển duy trì trạng thái \texttt{visual\_approach}, không phát sinh \texttt{abort}. Do đó, đồ thị cho thấy rõ miền biến thiên pose và sự thay đổi tương ứng của lệnh ngang trong bài thử bench; kết quả này chưa phải là đánh giá hạ cánh khi UAV đang bay.
 
+\subsection{Lựa chọn cấu hình marker cho tiếp cận và gắp hàng}
+
+\subsubsection{Giới hạn của một marker đơn 25 cm}
+
+Giai đoạn đầu, hệ thống dùng một marker ArUco \texttt{DICT\_5X5\_50}, ID~0, cạnh $25$~cm đặt trên bệ hạ cánh để vừa tiếp cận vừa căn giữa và hạ cánh. Cấu hình này được kiểm chứng trong mô phỏng Gazebo với PX4 SITL, camera $640\times480$ và bộ điều khiển hạ cánh vòng kín. Hình~\ref{fig:single_marker_tracking} trình bày sai số bám marker của lần bay \texttt{landing\_20261206\_001838}.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.98\textwidth]{sitl_marker/04-single-marker-25cm-tracking.png}
+    \caption{Sai số bám marker đơn 25 cm: sai số trước/sau $x,y$ theo hệ body-FLU, sai số yaw, khoảng cách camera--marker và sai số ngang. Vùng xanh lá là giai đoạn tiếp cận bằng thị giác; vùng đỏ là thời điểm abort.}
+    \label{fig:single_marker_tracking}
+\end{figure}
+
+Từ Hình~\ref{fig:single_marker_tracking} có thể rút ra ba quan sát chính:
+\begin{itemize}
+    \item Trong khoảng $0$--$140$~s, sai số ngang gần như không đổi quanh $1{,}5$~m và sai số yaw giữ khoảng $65^\circ$. Bộ điều khiển không hội tụ về tâm marker trong thời gian dài, do đó tiến trình tiếp cận không đơn điệu.
+    \item Sai số ngang chỉ về gần $0$ sau khoảng $145$~s, khi khoảng cách camera--marker đã giảm từ khoảng $3$~m xuống còn khoảng $0{,}35$~m. Ở giai đoạn này marker chiếm phần lớn khung hình nên việc giải mã và ước lượng pose trở nên nhạy với chuyển động và góc nhìn.
+    \item Khoảng cách camera--marker đứng yên quanh $0{,}35$~m từ khoảng $150$~s, và lệnh abort được phát tại khoảng $161$~s. Marker không đủ để bộ điều khiển chuyển sang pha hạ cuối (blind) an toàn.
+\end{itemize}
+
+Các lần thử cùng cấu hình cho thấy hiện tượng tương tự. Trong phiên ngày $2026$-$12$-$06$ lúc $00{:}18$, marker bị mất ở độ hở gripper ước lượng $0{,}189$~m trước khi vào pha hạ cánh mù. Các phiên trước đó cũng ghi nhận nhiều lần abort do mất marker và khoảng trống nhận pose $0{,}401$~s vượt ngưỡng timeout $0{,}35$~s. Với cấu hình một marker, phần cuối của quá trình tiếp cận phụ thuộc hoàn toàn vào một marker lớn, trong khi không có mốc nhỏ hơn để căn giữa kiện hàng.
+
+Do đó, một marker đơn không đảm bảo độ chính xác và độ tin cậy cần thiết ở độ cao thấp. Đây là lý do thiết kế được thay đổi.
+
+\subsubsection{Cấu hình hai marker: ID~0 tiếp cận và ID~1 trên kiện hàng}
+
+Cấu hình được chọn gồm hai marker:
+\begin{itemize}
+    \item \textbf{Marker ID~0} ($25$~cm) trên bệ, dùng để tiếp cận và quan sát từ trên cao, cho phép khóa mục tiêu từ khoảng cách lớn.
+    \item \textbf{Marker ID~1} ($8$~cm) dán trên mặt trên của kiện hàng kích thước $8\times8\times5$~cm. Kiện hàng được đặt cạnh bệ, cách tâm bệ $0{,}215$~m trong mô hình mô phỏng; do đó tâm marker ID~1 là tham chiếu để căn cơ cấu gắp với kiện, thay vì tâm bệ.
+\end{itemize}
+
+Bộ điều khiển bắt đầu trên ID~0 và chuyển một chiều sang ID~1 khi khoảng cách ID~0 nhỏ hơn hoặc bằng $0{,}8$~m, sau khi có ba khung ID~1 mới. Sau khi chuyển, bộ điều khiển căn $X,Y$ và yaw theo ID~1, chốt tọa độ khi đủ điều kiện căn chỉnh, rồi hạ theo trục $Z$ với giới hạn $0{,}05$~m/s. Hình~\ref{fig:two_marker_tracking} trình bày lần bay \texttt{landing\_20261206\_090143}.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.98\textwidth]{sitl_marker/04-two-marker-tracking.png}
+    \caption{Sai số bám marker trong cấu hình hai marker (ID~0 chuyển sang ID~1 trên kiện hàng) của lần bay \texttt{landing\_20261206\_090143}.}
+    \label{fig:two_marker_tracking}
+\end{figure}
+
+Số liệu từ lần bay này cho thấy:
+\begin{itemize}
+    \item Hệ thống nhận $492$ pose ID~0 và $39$ pose ID~1; trạng thái \texttt{active\_target\_id} chuyển từ $0$ sang $1$ lúc $108{,}77$~s trong bag. Tại lần đầu quan sát ID~1, khoảng cách là $0{,}468$~m và sai số ngang là $0{,}264$~m, phù hợp với việc chuyển từ bệ lớn sang kiện hàng bên cạnh.
+    \item Ở trạng thái thị giác cuối trước khi chuyển sang hạ mù, sai số ngang là $0{,}013$~m, sai số yaw là $0{,}032$~rad, và độ hở gripper ước lượng là $0{,}099$~m. Như vậy marker ID~1 cho phép căn giữa kiện hàng với sai số dưới $1{,}5$~cm.
+    \item Có một khoảng trống $2{,}23$~s trong nhận pose ID~1; đây là điểm cần kiểm tra thêm và chưa được giải thích. Lần bay này cũng cho thấy PX4 chưa báo \texttt{landed} ngay ở lần tiếp xúc đầu tiên; trạng thái đáp đất được xác nhận sau thao tác can thiệp của người điều khiển.
+\end{itemize}
+
+Bảng~\ref{tab:single_vs_two_marker} so sánh hai cấu hình dựa trên các số liệu đã ghi nhận.
+
+\begin{table}[H]
+    \centering
+    \small
+    \caption{So sánh cấu hình một marker và hai marker trong mô phỏng}
+    \label{tab:single_vs_two_marker}
+    \begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{0.26\textwidth} >{\raggedright\arraybackslash}p{0.33\textwidth} X}
+        \toprule
+        \textbf{Tiêu chí} & \textbf{Một marker 25~cm} & \textbf{ID~0 (25~cm) + ID~1 (8~cm) trên kiện} \\
+        \midrule
+        Mục tiêu căn giữa cuối & Bệ $25$~cm; marker chiếm phần lớn khung hình ở độ cao thấp & Kiện hàng; marker $8$~cm nằm trong khung hình ở độ cao thấp \\
+        Sai số ngang cuối trước khi hạ mù & Chỉ về gần $0$ sau $145$~s; abort ở $161$~s & $0{,}013$~m, yaw $0{,}032$~rad \\
+        Mất marker / abort & Mất marker ở $0{,}189$~m; abort do marker lost & Nhận ID~1 đến khoảng $0{,}244$~m; có khoảng trống $2{,}23$~s \\
+        Tiếp cận hạ cuối & Không hoàn tất hạ mù an toàn & Chốt XY/yaw theo ID~1, hạ theo $Z$ đến tiếp xúc \\
+        Trạng thái \texttt{landed} & Không xác nhận tự động & PX4 chưa báo \texttt{landed} ở lần tiếp xúc đầu; xác nhận sau thao tác người điều khiển \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+\subsubsection{Khả năng gắp hàng}
+
+Kết quả trên mới chứng minh việc căn giữa theo marker ID~1 trong mô phỏng. Chưa có dữ liệu gắp thực tế: cơ cấu gắp và kiện hàng $1$~kg chưa được thử trên UAV thật, và kịch bản mô phỏng không mô hình hóa cơ cấu gắp. Các thử nghiệm gắp cần được ghi theo Bảng~\ref{tab:grasp_trials} trước khi kết luận về khả năng gắp.
+
+\begin{table}[H]
+    \centering
+    \small
+    \caption{Mẫu ghi kết quả thử nghiệm gắp hàng (chưa thực hiện)}
+    \label{tab:grasp_trials}
+    \begin{tabularx}{\textwidth}{c c c c X}
+        \toprule
+        \textbf{Lần} & \textbf{Sai số tâm kiện--gripper (cm)} & \textbf{Góc yaw (\textdegree)} & \textbf{Gắp thành công} & \textbf{Ghi chú} \\
+        \midrule
+        1 & -- & -- & -- & NOT RUN \\
+        2 & -- & -- & -- & NOT RUN \\
+        3 & -- & -- & -- & NOT RUN \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
 \subsection{Thử nghiệm kết nối ROS 2--PX4}
 
 Nhóm thử nghiệm này xác nhận đường truyền dữ liệu và các khóa an toàn trước khi điều khiển động cơ. Toàn bộ cánh quạt phải được tháo, FC giữ disarmed và các setpoint ban đầu bằng không.

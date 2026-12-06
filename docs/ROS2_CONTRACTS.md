@@ -101,7 +101,7 @@ After PX4 enters AUTO_LAND, PID abort stops its own commands but cannot cancel
 PX4 Land mode; the operator must change mode in QGC if needed.
 
 Current SITL profile (supersedes the 0.18 m direct-Land text above): the ID 1
-latch gate is 0.30 m; after latch the PID enters `visual_final_descent` and
+latch gate is 0.40 m (0.30 m before 2026-12-06 22:30); after latch the PID enters `visual_final_descent` and
 commands 0.05 m/s downward while the bridge holds latched X/Y/yaw. PX4 v1.17
 `MulticopterLandDetector` reports `ground_contact` in a climb-rate mode only
 when the trajectory velocity setpoint is at least `1.1 * LNDMC_Z_VEL_MAX`
@@ -151,6 +151,12 @@ Outputs:
 - `/fmu/in/offboard_control_mode` (`px4_msgs/OffboardControlMode`).
 - `/fmu/in/trajectory_setpoint` (`px4_msgs/TrajectorySetpoint`).
 - `/fmu/in/vehicle_command` (`px4_msgs/VehicleCommand`).
+
+While PX4 reports `nav_state=AUTO_LAND` (18), the enabled bridge publishes
+neither `offboard_control_mode` nor `trajectory_setpoint`: Land writes the
+same uORB topic, and interleaved setpoints prevent PX4 from detecting
+`landed`. Publishing resumes automatically if PX4 leaves Land while the
+adapter is still enabled.
 
 PX4 subscriptions and publishers use best-effort, transient-local, keep-last
 depth 1 QoS to match the current bridge implementation.

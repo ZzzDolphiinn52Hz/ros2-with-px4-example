@@ -5,7 +5,7 @@ Quy trình này mô phỏng đúng luồng vận hành dự kiến trên UAV th�
 1. QGroundControl kết nối PX4, arm, takeoff và đưa UAV đến gần marker.
 2. ROS 2 chỉ tiếp quản sau khi operator kiểm tra PX4 và ArUco.
 3. Adapter, Offboard, PID và landing được kích hoạt bằng bốn thao tác riêng.
-4. PID căn ngang và hạ theo ID 1 đến khi camera cách marker khoảng 0,30 m,
+4. PID căn ngang và hạ theo ID 1 đến khi camera cách marker khoảng 0,40 m,
    chốt XY/yaw, tiếp tục hạ Z ở 5 cm/s đến khi có bằng chứng tiếp xúc (PX4
    `ground_contact` hoặc bằng chứng "hạ bị chặn" của SITL), rồi mới yêu cầu
    PX4 Land. PX4 xác nhận `landed` rồi bridge mới nhận yêu cầu disarm.
@@ -211,8 +211,25 @@ State mong đợi:
 SEARCH -> LOCK -> VISUAL_APPROACH -> VISUAL_FINAL_DESCENT -> PX4_LAND -> COMPLETE
 ```
 
+Lệnh tổng hợp:
+
+```bash
+./uavcup sim-landing-check takeover
+./uavcup sim-adapter-enable
+./uavcup sim-request-offboard
+./uavcup sim-pid-enable
+./uavcup sim-landing-start
+```
+
+Sau đó disable:
+
+```bash
+./uavcup sim-pid-disable
+./uavcup sim-adapter-disable
+```
+
 Ở `VISUAL_APPROACH`, PID tiếp tục dùng ID 1 để căn XY/yaw và giảm cao đến
-camera range ≤0,30 m (xấp xỉ 15 cm độ hở cơ cấu gắp theo mô hình hiện tại).
+camera range ≤0,40 m (xấp xỉ 25 cm độ hở cơ cấu gắp theo mô hình hiện tại).
 Sau 5 pose đủ căn chỉnh, controller latch XY/yaw rồi tiếp tục hạ Z ở 5 cm/s;
 bridge giữ X/Y/yaw đã latch. Khi PX4 báo `ground_contact` hoặc bằng chứng
 tiếp xúc SITL được xác nhận, controller mới yêu cầu PX4 Land. ID 1 cũ quá 0,35 s thì PID giữ lệnh zero trước latch; quá
@@ -339,7 +356,7 @@ setpoint Z của PX4 từ ULog. Vạch dọc cam là lúc chuyển ID1; vạch t
 latch hoặc kết thúc visual tracking. Đồng hồ rosbag và ULog được ghép theo
 hai lần đổi mode Offboard/Land nên thời điểm ghép là xấp xỉ. Đường range chỉ
 có điểm khi detector xuất pose; khoảng trống không có nghĩa range bằng 0.
-Khi vẽ lượt bay cũ dùng mốc latch 25 cm, thêm `--latch-range-m 0.25` vào
+Khi vẽ lượt bay cũ, thêm `--latch-range-m 0.30` (lượt trước 22:30 ngày 2026-12-06) hoặc `0.25` (cũ hơn) vào
 lệnh trên để đường ngang trên biểu đồ phản ánh đúng cấu hình lượt đó.
 
 Terminal sẽ in thêm RMSE sai số ID0/ID1, sai số cuối trước khi bàn giao Land,

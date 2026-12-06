@@ -1,5 +1,376 @@
 # Verification: Gazebo ArUco Landing End-to-End
 
+## SITL landings 23:22 and 23:25 — PASS at the 0.40 m gate (runs 4–5) — 2026-12-06
+
+Both bags recorded without images through `complete`; ULogs have no accel
+timeout; 0 adapter setpoints in the Land window; touchdown reason
+`SITL stalled-descent touchdown evidence`; PID sent Land and disarm, both
+ACKed.
+
+| Run | Bag / ULog | Offboard | Latch | Land req. | `landed` (after Land) | Disarm | ID 1 RMSE / last |
+|---|---|---|---|---|---|---|---|
+| 23:22 | `landing_20261206_232219` / `16_21_56.ulg` | 2.67 s | 37.26 s | 46.26 s | 47.74 s (1.48 s) | 47.74 s | 0.080 m / 0.043 m, 2.12° |
+| 23:25 | `landing_20261206_232519` / `16_24_51.ulg` | 9.26 s | 51.74 s | 59.34 s | 60.81 s (1.47 s) | 60.81 s | 0.104 m / 0.025 m, 1.81° |
+
+Plots: `flight_20261206_232219_*`, `flight_20261206_232519_*`.
+
+Tally: 0.30 m gate 3/3 valid PASS; 0.40 m gate 5/5 valid PASS (22:38,
+22:56, 23:16, 23:22, 23:25) — the proposed 5-run target is met.
+
+## SITL landing 23:16 — PASS at the 0.40 m gate (run 3) — 2026-12-06
+
+Inputs: bag `artifacts/gazebo_aruco_landing/landing_20261206_231644`
+(no images, recorded through `complete`), ULog `2026-12-06/16_16_21.ulg`
+(no accel timeout); plots `flight_20261206_231644_*`.
+
+- Bag times: Offboard 13.11 s; PID went `idle` → `lock` at 15.20 s
+  (`search` not observed: ID 0 already visible); ID 1 switch 45.89 s; latch
+  52.60 s; touchdown `too_early` → `insufficient_descent` → `descending` →
+  `contact_candidate` 60.50 s; Land request 61.40 s (ACK, `nav_state=18`
+  61.42 s, `SITL stalled-descent touchdown evidence`); `ground_contact`
+  62.18 s, `maybe_landed` 62.53 s, `landed` 62.86 s (1.46 s after Land); PID
+  disarm 62.87 s, ACK, disarmed 62.88 s; `complete` 62.90 s. 0 adapter
+  setpoints in the Land window.
+- Tracking: ID 0 last 0.030 m / 1.56°; ID 1 RMSE 0.087 m, last 0.033 m /
+  1.58°.
+- `tools/plot_two_marker_landing.py` previously required a `search` state;
+  it now uses the first non-idle PID state after Offboard. Re-running the
+  22:56 run gives identical metrics.
+
+Not counted: bag `landing_20261206_231849` / ULog `16_18_29.ulg` (23:18):
+`Accel #0 fail: TIMEOUT` at 42.4–89.0 s and failsafe at 89.3 s. Also ULog
+`16_15_02.ulg` (23:15) had accel timeouts at 8.5–12.2 s.
+
+Tally: 0.30 m gate 3/3 valid PASS; 0.40 m gate 3/3 valid PASS (22:38,
+22:56, 23:16).
+
+## SITL landing 23:07 — NOT COUNTED (bag truncated) — 2026-12-06
+
+Inputs: bag `artifacts/gazebo_aruco_landing/landing_20261206_230718`
+(no images), ULog `2026-12-06/16_06_42.ulg` (no accel timeout). The
+operator stopped the bag recorder early: the bag ends at 57.58 s, during
+`visual_final_descent` (`insufficient_descent`), before Land. The plot script
+cannot run (needs Land in the bag). Operator reports the run completed
+normally.
+
+- Bag: Offboard 16.29 s (ULog 53.40 s, offset ≈37.1 s); PID `search`
+  20.73 s; latch to `visual_final_descent` 52.98 s.
+- ULog only after the bag ends: Land (`nav_state=18`) 112.28 s;
+  `ground_contact` 112.98 s, `maybe_landed` 113.31 s, `landed` 113.65 s
+  (1.37 s after Land); disarmed by external command 113.66 s; final local
+  z 0.035 m.
+- Not verifiable without the bag: touchdown reason, who sent Land and
+  disarm (PID vs. QGC), marker tracking error. Operator decided not to
+  count this run because the bag is incomplete.
+
+Bag `landing_20261206_230122` (23:01, 44.7 s) has no matching ULog and was
+not analyzed.
+
+Tally: 0.30 m gate 3/3 valid PASS; 0.40 m gate 2/2 valid PASS (22:38,
+22:56).
+
+## SITL landing 22:56 — PASS at the 0.40 m gate (run 2) — 2026-12-06
+
+Inputs: bag `artifacts/gazebo_aruco_landing/landing_20261206_225633`
+(recorded without images), ULog `2026-12-06/15_56_40.ulg` (no accel
+timeout); plots `flight_20261206_225633_*`. No QGC action between Offboard
+and disarm.
+
+- Bag times: Offboard 72.56 s; PID `search` 76.10 s; ID 1 switch 101.45 s;
+  latch 118.40 s at ID 1 range 0.355 m (17 s after switch); touchdown
+  `too_early` → `filling_window` → `descending`, then
+  `contact_candidate` ↔ `descending` twice (123–127 s, candidate reset by
+  the guards) before `contact_candidate` at 130 s; Land request 130.65 s
+  (ACK, `nav_state=18` 130.68 s, `SITL stalled-descent touchdown evidence`);
+  `ground_contact` 131.45 s, `maybe_landed` 131.84 s, `landed` 132.20 s
+  (1.52 s after Land); PID disarm 132.21 s, ACK, disarmed 132.22 s; PID
+  `complete`. 1 adapter setpoint in the Land window (before the nav_state
+  update arrived).
+- Tracking: ID 0 last 0.015 m / 1.65°; ID 1 RMSE 0.068 m, last 0.037 m /
+  1.90°.
+
+Not counted: bag `landing_20261206_225225` / ULog `15_53_39.ulg` (22:52) had
+`Accel #0 fail: TIMEOUT` at 35.5–41.9 s.
+
+Tally: 0.30 m gate 3/3 valid PASS; 0.40 m gate 2/2 valid PASS (22:38,
+22:56).
+
+## SITL landing 22:38 — first PASS at the 0.40 m latch gate — 2026-12-06
+
+Inputs: bag `artifacts/gazebo_aruco_landing/landing_20261206_223845`, ULog
+`2026-12-06/15_38_19.ulg` (no accel timeout); plots
+`flight_20261206_223845_*`. ID 1 range at latch 0.393 m confirms the 0.40 m
+gate. No QGC action between Offboard and disarm.
+
+- Bag times: Offboard 16.31 s; PID `search` 20.77 s; ID 1 switch 50.84 s;
+  latch 58.42 s (7.6 s after the switch, no clamp stall); `too_early` →
+  `insufficient_descent` → `descending` → `contact_candidate` 72.77 s; Land
+  request 73.52 s (ACK, `nav_state=18` 73.54 s, reason `SITL
+  stalled-descent touchdown evidence`); `ground_contact` 74.30 s,
+  `maybe_landed` 74.65 s, `landed` 74.98 s (1.46 s after Land); PID disarm
+  74.98 s, ACK, disarmed 74.99 s; PID `complete`. 0 adapter setpoints during
+  Land. Final 0.05 m/s descent lasted ~15 s.
+- Tracking: ID 0 last 0.012 m / 1.82°; ID 1 RMSE 0.082 m, last 0.007 m /
+  1.60°; 92 ID 1 poses after latch.
+
+Not counted: ULog `15_35_16.ulg` (22:35) and `15_40_49.ulg` (22:40) each had
+`Accel #0 fail: TIMEOUT` events and no recorded landing (no matching bag);
+the 22:27 bag `landing_20261206_222713` also had timeouts and ended in
+POSCTL without Land.
+
+Tally: 0.30 m gate 3/3 valid PASS (22:04, 22:15, 22:23); 0.40 m gate 1/1
+valid PASS (22:38).
+
+22:43 run (`landing_20261206_224334`, ULog `15_43_40.ulg`) stopped at
+`visual_final_descent` because `/home` reached 100 % (recorder and PX4 could
+not write). Not counted. With operator approval, the bags of the 22:17,
+22:27 and 22:43 runs were permanently deleted (≈2.8 GB); their ULogs remain.
+Bags recorded with `UAV_RECORD_IMAGES=1` are 0.5–2 GB each; analysis plots
+do not need images.
+Later, with operator approval, the six remaining evening bags (21:46–22:38)
+were rewritten without `/camera/down/image_raw` (message counts verified as
+original minus images; plotting the 22:38 copy reproduced the same metrics)
+and the image-bearing originals were permanently deleted (≈7.3 GB). Bag
+names are unchanged.
+
+## SITL ID 1 latch gate raised 0.30 → 0.40 m — 2026-12-06 22:30
+
+Reason: run 22:23 stalled ~70 s with ID 1 range 0.35–0.41 m on the PX4
+0.20 m minimum-altitude clamp. Changed `visual_land_handoff_range_m` to 0.40
+in `sim_aruco_landing.launch.py` only (shared/Pi `landing.yaml` unchanged),
+asset test, plot default (`--latch-range-m 0.40`), spec, contracts and
+operator guide. `./uavcup sim-setup` built 6 packages; `colcon test`
+(`PYTHONNOUSERSITE=1`): simulation 15/15, control 73/73. The three 0.30 m
+runs (22:04, 22:15, 22:23) are a separate configuration from runs after this
+change. SITL flight at 0.40 m: NOT RUN.
+
+## Repeat SITL landing 22:23 (run 3 PASS, long latch stall) — 2026-12-06
+
+Inputs: bag `artifacts/gazebo_aruco_landing/landing_20261206_222318`, ULog
+`2026-12-06/15_22_30.ulg` (no accel timeout); plots
+`flight_20261206_222318_*`. No QGC action between Offboard and disarm.
+
+- Bag times: Offboard 2.51 s; PID `search` 6.40 s; ID 1 switch 38.66 s;
+  latch 114.75 s; `too_early` → `contact_candidate` 117 s; Land request
+  119.45 s (ACK, `nav_state=18` 119.47 s, reason `SITL stalled-descent
+  touchdown evidence`); `ground_contact` 120.21 s, `maybe_landed` 120.56 s,
+  `landed` 120.90 s (1.45 s after Land); PID disarm 120.90 s, ACK, disarmed
+  120.92 s; PID `complete`. 0 adapter setpoints during Land. PID returned to
+  `idle` at 147 s (operator disable for the next run).
+- Tracking: ID 0 last 0.023 m / 1.74°; ID 1 RMSE 0.040 m, last 0.041 m /
+  0.85°, 708 ID 1 poses.
+- **Latch stall**: from about 38 s to 108 s (script time, ~70 s) PX4's Z
+  target sat on the 0.20 m minimum-altitude clamp while ID 1 range held
+  0.35–0.41 m, above the 0.30 m latch gate. Latch occurred only when range
+  briefly dipped below 0.30 m; ground-truth contact (ULog 164.79 s ≈ bag
+  115.7 s) followed about 1 s after latch, so the final 0.05 m/s descent
+  phase was very short. Same pattern, shorter, in the 21:46/21:56 runs.
+  The 0.20 m clamp and 0.30 m gate are mutually marginal for the 5 cm ID 1
+  package; not changed here.
+
+SITL autonomous landing tally since the AUTO_LAND setpoint fix: 3/3 valid
+runs PASS (22:04, 22:15, 22:23); 1 run discarded for host accel timeouts.
+
+## Repeat SITL landing 22:15 (run 2 PASS) and discarded 22:17 run — 2026-12-06
+
+Kept: bag `artifacts/gazebo_aruco_landing/landing_20261206_221541`, ULog
+`2026-12-06/15_11_35.ulg` (no accel timeout); plots
+`flight_20261206_221541_*`. No QGC action between Offboard and disarm.
+
+- Bag times: Offboard request 8.86 s (ACK, nav 14); PID `search` 13.65 s;
+  ID 1 switch 44.80 s; latch 56.00 s; `contact_candidate` → Land request
+  65.55 s (ACK, `nav_state=18` 65.57 s, reason `SITL stalled-descent
+  touchdown evidence`).
+- PX4 `ground_contact` 66.35 s, `maybe_landed` 66.70 s, `landed` 67.04 s
+  (**1.5 s after Land**); PID disarm request 67.04 s, ACK, disarmed 67.05 s;
+  PID `complete`, no abort. Adapter published 0 `trajectory_setpoint`
+  messages during Land.
+- Tracking (script): ID 0 RMSE 0.604 m (includes the initial approach
+  offset), last 0.025 m / 1.35°; ID 1 RMSE 0.053 m, last 0.020 m / 1.07°;
+  58 ID 1 poses after latch.
+
+Discarded at operator request: the 22:17 run (bag moved to
+`artifacts/gazebo_aruco_landing/discarded/landing_20261206_221749`, ULog
+`15_17_15.ulg` left in place) had five `Accel #0 fail: TIMEOUT` events at
+92.9–134.7 s ULog time. It is excluded from the success count as an invalid
+SITL-host run, not analysed further. Running repeated flights back to back
+without restarting appears to reintroduce the host timing issue (one
+observation, not established).
+
+SITL autonomous landing tally (valid runs since the AUTO_LAND setpoint fix):
+2/2 PASS (22:04, 22:15).
+
+## Operator SITL landing 22:04 — first autonomous Land → landed → disarm — 2026-12-06
+
+Inputs: bag `artifacts/gazebo_aruco_landing/landing_20261206_220413`, ULog
+`2026-12-06/15_04_01.ulg`; plots `flight_20261206_220413_*`. Adapter built
+with the AUTO_LAND setpoint pause; host power profile `performance`; no QGC
+action between the Offboard request and disarm.
+
+- Bag times: Offboard request 58.46 s (ACK accepted, nav 14); PID `search`
+  71.91 s; ID 1 switch 88.52 s; latch / `visual_final_descent` 98.06 s;
+  `touchdown_reason` `too_early` → `vertical_motion` → `descending` →
+  `filling_window` → `descending` → `contact_candidate`.
+- Land request 112.12 s (cmd 176 p1=209, ACK accepted, `nav_state=18`
+  112.15 s), `land_request_reason=SITL stalled-descent touchdown evidence`.
+  Ground-truth first contact ULog 110.14 s (script).
+- PX4 `ground_contact` 112.89 s, `maybe_landed` 113.28 s, `landed` 113.63 s
+  (**1.5 s after Land**). PID disarm request (cmd 400 p1=0, no force)
+  113.64 s, ACK accepted, PX4 disarmed 113.65 s; PID state `complete`, no
+  abort. ULog: `Landing detected` 124.11 s, `Disarmed by external command`
+  124.12 s.
+- Adapter published only 2 `trajectory_setpoint` messages inside the Land
+  window (before the nav_state update reached it), versus ~19 Hz in the
+  21:56 run.
+- Tracking (script): ID 1 RMSE 0.103 m, last 0.045 m / 0.49°; only 3 ID 1
+  poses after latch.
+- After disarm PX4 reports nav_state 14 again and the still-enabled adapter
+  resumed setpoint publishing (2174 messages to bag end, vehicle disarmed).
+  QGC therefore shows "Offboard" while disarmed. Not a motion path (PX4 is
+  disarmed and nothing re-arms), but the adapter should probably stay paused
+  after a completed landing.
+- Result: **PASS (SITL only)** for automatic Land handoff, PX4 `landed=true`
+  and PID-requested disarm without manual mode changes. One run; repeat for
+  repeatability. Not flight approval.
+
+## Operator SITL landing 21:56 — PX4 Land never reported landed — 2026-12-06
+
+Inputs: bag `artifacts/gazebo_aruco_landing/landing_20261206_215633`, ULog
+`2026-12-06/14_56_12.ulg`; plots `flight_20261206_215633_*`. Operator did
+not touch QGC after the automatic Land request this time.
+
+- Bag: Offboard 18.9 s, PID `search` 30.35 s, ID 1 switch 58.39 s, latch
+  76.95 s, `contact_candidate` → Land request 84.15 s (ACK accepted,
+  `nav_state=18` 84.18 s, reason `SITL stalled-descent touchdown evidence`).
+- PX4 stayed in Land for 80 s (ULog 107.9–187.9 s) on the ground (Gazebo
+  Z +0.012 m) with `ground_contact`, `maybe_landed`, `landed` always false.
+  `in_descend` and `has_low_throttle` were each true ~50 % of samples but
+  together only 2 %. PID aborted correctly at 99.20 s with
+  `PX4 Land timed out without landed` (no disarm request). Operator disarmed
+  from QGC at 164.22 s; PX4 then reported landed.
+- **Root cause**: `cmd_vel_to_px4` kept publishing `/fmu/in/offboard_control_mode`
+  and `/fmu/in/trajectory_setpoint` at ~18.7 Hz during Land (latched XY,
+  Z velocity −0.0). That is the uORB `trajectory_setpoint` that PX4 Land also
+  writes, so the land detector saw descent setpoints (0.7 m/s) alternating
+  with zero-velocity hold (ULog `trajectory_setpoint` Z position NaN in 27 %
+  of Land samples), and thrust alternated accordingly. This likely also
+  explains the 21:46 run and earlier "Land did not mark landed" runs where
+  the adapter was still enabled.
+- Fix: `offboard_setpoints_allowed()` in `cmd_vel_to_px4.py`; `_publish()`
+  stops both outputs while `nav_state == AUTO_LAND`. Contract updated in
+  `docs/ROS2_CONTRACTS.md`. `./uavcup sim-setup` built 6 packages;
+  `colcon test` (with `PYTHONNOUSERSITE=1`): bridge 31/31 including the new
+  regression test, control 73/73, simulation 15/15.
+- NOT RUN: SITL flight with the fix (autonomous landed + PID disarm).
+
+## Operator SITL landing 21:46 — touchdown evidence handoff — 2026-12-06
+
+Inputs: bag `artifacts/gazebo_aruco_landing/landing_20261206_214642`
+(76 s, with images) and ULog `2026-12-06/14_44_22.ulg`. Host power profile
+was `performance` (operator found `balanced` caused the earlier accel
+timeouts); this ULog has a single `Accelerometer #0 ... Timeout` at boot and
+none in flight. Plots: `artifacts/gazebo_aruco_landing/flight_20261206_214642_*`
+(trajectory 3D PNG/HTML, tracking error, range/altitude). ULog times below.
+
+- QGC arm (src 255/190) 83.06 s; bridge Offboard request (src 1/1) 129.18 s;
+  `nav_state=14` by 150.39 s. Bag: PID `search` 5.21 s, `visual_approach`
+  5.96 s, ID 0→ID 1 switch 36.55 s, `visual_final_descent` latch 58.31 s
+  (bag time).
+- Tracking (script): ID 0 RMSE 0.475 m (includes the initial 1.3 m offset and
+  130° yaw), last 0.039 m / 1.49°; ID 1 RMSE 0.054 m, last 0.035 m / 1.29°.
+  After the switch the 0.215 m ID offset appears as a 0.24 m left error and
+  converged in about 3 s.
+- Before latch the PX4 Z target sat on the 0.20 m minimum-altitude clamp for
+  about 14 s while camera range crept from ~0.33 to 0.30 m.
+- Ground-truth contact: Gazebo Z −0.006 m at 203.0 s, resting +0.012 m from
+  about 205 s.
+- **Automatic Land handoff worked**: `touchdown_reason` `too_early` →
+  `descending` → `contact_candidate`; PID requested Land at 205.36 s
+  (vehicle_command 176, param1=209, src 1/1), ACK accepted, `nav_state=18`
+  at 205.38 s, `land_request_reason=SITL stalled-descent touchdown evidence`,
+  progress 0.217 m. Delay after ground-truth contact ≈2.3 s, consistent with
+  the 2.4–4.0 s offline replay. No QGC mode change before Land.
+- PX4 Land 205.4–212.2 s: `ground_contact`, `maybe_landed`, `landed` stayed
+  false; `in_descend` and `has_low_throttle` alternated every ~20–50 ms and
+  were never true together.
+- **Not automatic**: at 212.19 s QGC sent a forced disarm (cmd 400,
+  param1=0, param2=21196, src 255/190), 6.8 s after Land. PX4 reported
+  `landed=true` only after the disarm. No PID `request_disarm` was sent.
+  Earlier runs needed 1.4 s and 9.6 s in Land before `landed`, so 6.8 s does
+  not show PX4 Land would have failed.
+- PID then aborted with `PX4 did not enter Land mode`: after disarm PX4
+  reverted `nav_state` to 14 and `aruco_pid_node.py:893-898` checks Land mode
+  only after the 3 s mode timeout. PX4 did enter Land; the abort text is
+  misleading for an operator disarm.
+- Result: visual approach, ID switch, latch and automatic Land request PASS.
+  Autonomous `landed=true` + PID disarm NOT VERIFIED (operator force-disarm).
+
+## SITL `Accel #0 fail: TIMEOUT` isolation — 2026-12-06 21:15–21:38 (+07)
+
+Agent-run, PX4 **disarmed** throughout (no arm, Offboard, adapter or PID
+enable; QGC not running). Headless `aruco_landing` world, XRCE Agent 8890 and
+PX4 SITL (ULog `2026-12-06/14_16_01.ulg`). Each window counted PX4 console
+`Accel #0 fail: TIMEOUT` lines and wall-time gaps between Gazebo
+`/world/aruco_landing/clock` messages (scripts kept outside the repo).
+
+| Window | Added on top of Gazebo+Agent+PX4 | Timeouts | Clock gaps >0.1 s / >0.5 s |
+|---|---|---|---|
+| 90 s | nothing (baseline) | 3 | 1 / 0 |
+| 90 s | full `sim-landing-stack` (run 1) | ~14 | 15 / 2 (max 0.595 s) |
+| 90 s | raw `gz topic -e` camera subscriber only | 3 | 1 / 0 |
+| 90 s | `gz_camera_bridge` only | 1 | 1 / 0 |
+| 90 s | `cmd_vel_to_px4` only (disabled) | 3 | 1 / 0 |
+| 90 s | camera bridge + ArUco detector | 1 | 1 / 0 |
+| 90 s | full `sim-landing-stack` (run 2) | 9 | 1 / 0 |
+| 90 s | `aruco_landing_pid_node` only (disabled) | 0 | 1 / 0 |
+| 45 s | full `sim-landing-stack` (run 3) | 1 | not measured |
+
+- PX4 source: `voted_sensors_update.cpp` uses the DataValidator default
+  timeout of **40 ms** (`DataValidator.hpp:169`); 500 ms applies only to HIL.
+  `GZBridge.cpp:331-345` resets PX4's monotonic clock to Gazebo sim time on
+  every `/clock` message, so a ≥40 ms delivery delay of IMU messages to PX4
+  triggers the warning even though later logged IMU timestamps show only
+  50–84 ms gaps (ULog `14_16_01`: each timeout matched a 52–84 ms
+  `sensor_combined` gap; no gap ≥300 ms).
+- The warning occurs at a low rate even without ROS nodes and with ~83 % CPU
+  idle; it is not caused by a single project node. The full stack raised the
+  rate in two of three runs. PX4 run-queue wait rose from 45 to 116 ms/s and
+  Gazebo server from 113 to 265 ms/s with the stack (45 s samples).
+- Host: i5-1135G7 (4 cores/8 threads), governor `powersave`, power profile
+  `balanced`, cores observed at ~2.0 GHz under load.
+- Earlier same-day ULogs (before 13:40 UTC) were no longer present in the
+  PX4 log directory, so the "worked this morning" comparison is NOT RUN.
+- Conclusion: timing jitter in Gazebo→PX4 IMU delivery versus PX4's 40 ms
+  SITL accel timeout, made worse by CPU scheduling contention when the full
+  stack runs. Not established: why the rate is higher today. Not tested:
+  `performance` power profile, `PX4_SIM_SPEED_FACTOR`, lower camera rate.
+
+## ROS build and colcon tests for touchdown evidence — 2026-12-06 18:56 (+07)
+
+Commit `1db3ab24` on `feature/sitl-aruco-1280x960`; `landing/touchdown.py`
+and its tests were already committed and were not changed in this check.
+No arm, Offboard, adapter, PID enable or flight command was sent.
+
+- `./uavcup sim-setup`: built `px4_msgs`, `px4_uavcup_perception`,
+  `px4_uavcup_px4_bridge`, `px4_uavcup_control`, `px4_uavcup_bringup` and
+  `px4_uavcup_simulation`; 6 packages finished, no errors.
+- `colcon test --packages-select px4_uavcup_control px4_uavcup_simulation`:
+  control `build/px4_uavcup_control/pytest.xml` reports 73 tests, 0 failures,
+  0 errors, including 23 `test_touchdown` cases and the `test_capture_clock`
+  node tests.
+- Simulation: the first colcon run printed `Ran 0 tests` and wrote no new
+  pytest result. Running pytest directly failed to import `cv2`
+  (`numpy.core.multiarray failed to import`): the user-site
+  `~/.local` numpy 2.2.6 shadows system numpy 1.21.5, which the system
+  `python3-opencv` 4.5.4 needs. With `PYTHONNOUSERSITE=1`, the colcon rerun
+  wrote `build/px4_uavcup_simulation/pytest.xml` at 18:56:53: 15 tests,
+  0 failures, 0 errors. This is a host Python-environment issue, not a code
+  change; no files under `build/`, `install/` or `log/` were edited by hand.
+- `colcon test-result --verbose` after both runs: 154 tests, 0 errors,
+  0 failures, 0 skipped (aggregate of all packages' result files).
+- Not run: Gazebo/PX4 SITL flight, rosbag, QGC, any Offboard request. The
+  human-gated SITL landing and Pi config check remain open. Pi config unchanged.
+
 ## Missed Offboard ground contact and SITL touchdown evidence — 2026-12-06
 
 Inputs: bag `artifacts/gazebo_aruco_landing/landing_20261206_163441` and ULog

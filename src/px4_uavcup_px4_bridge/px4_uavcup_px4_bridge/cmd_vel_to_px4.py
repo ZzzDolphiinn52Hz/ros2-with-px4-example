@@ -95,6 +95,17 @@ def land_request_allowed(enabled: bool, latched: bool, armed: bool,
             and nav_state == VehicleStatus.NAVIGATION_STATE_OFFBOARD)
 
 
+def offboard_setpoints_allowed(nav_state: Optional[int]) -> bool:
+    """Stop Offboard setpoints once PX4 runs AUTO_LAND.
+
+    /fmu/in/trajectory_setpoint is the same uORB topic that PX4 Land writes.
+    Interleaving the adapter hold setpoint with Land's descent setpoint makes
+    MulticopterLandDetector toggle in_descend/low_throttle, so landed never
+    triggers (SITL bag landing_20261206_215633).
+    """
+    return nav_state != VehicleStatus.NAVIGATION_STATE_AUTO_LAND
+
+
 def integrate_altitude_target(
     target_z_ned: float,
     velocity_up: float,
@@ -718,6 +729,14 @@ class CmdVelToPx4(Node):
 
     def _publish(self) -> None:
         if not self._enabled:
+            return
+        status = self._vehicle_status
+        if not offboard_setpoints_allowed(
+                None if status is None else int(status.nav_state)):
+            self.get_logger().info(
+                'PX4 AUTO_LAND active; Offboard setpoints paused',
+                throttle_duration_sec=5.0,
+            )
             return
 
         position = self._local_position

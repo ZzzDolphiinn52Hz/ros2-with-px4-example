@@ -73,10 +73,13 @@ def generate_launch_description() -> LaunchDescription:
                 'secondary_switch_distance_m': 0.8,
                 'maximum_descent_speed_m_s': 0.10,
                 'secondary_maximum_descent_speed_m_s': 0.05,
-                # Continue tracking ID 1 to ~15 cm gripper clearance, then
-                # latch XY/yaw and continue PID Z descent to contact.
+                # Continue tracking ID 1 to 0.40 m camera range (~25 cm
+                # gripper clearance), then latch XY/yaw and continue PID Z
+                # descent to contact. 0.30 m was marginal against the PX4
+                # 0.20 m minimum-altitude clamp (bag landing_20261206_222318
+                # stalled ~70 s at 0.35-0.41 m).
                 'visual_land_handoff_enabled': True,
-                'visual_land_handoff_range_m': 0.30,
+                'visual_land_handoff_range_m': 0.40,
                 'px4_land_handoff_enabled': True,
                 # PX4 reports ground_contact in Offboard only for descent
                 # setpoints >= 1.1 * LNDMC_Z_VEL_MAX (0.275 m/s). At 0.05 m/s

@@ -11,13 +11,14 @@ from px4_uavcup_px4_bridge.cmd_vel_to_px4 import (
     integrate_altitude_target,
     latched_position_velocity,
     land_request_allowed,
+    offboard_setpoints_allowed,
     px4_quaternion_to_heading_ned,
     ros_up_to_ned_down,
     ros_yaw_rate_to_ned,
     slew_xy,
     vehicle_command_result_text,
 )
-from px4_msgs.msg import VehicleCommandAck
+from px4_msgs.msg import VehicleCommandAck, VehicleStatus
 
 
 def test_runtime_config_uses_px4_v117_local_position_topic():
@@ -136,3 +137,15 @@ def test_land_request_requires_explicit_armed_latched_offboard(
         enabled, latched, armed, nav_state, position_valid, expected):
     assert land_request_allowed(
         enabled, latched, armed, nav_state, position_valid) is expected
+
+
+@pytest.mark.parametrize('nav_state, expected', [
+    (None, True),
+    (VehicleStatus.NAVIGATION_STATE_POSCTL, True),
+    (VehicleStatus.NAVIGATION_STATE_OFFBOARD, True),
+    (VehicleStatus.NAVIGATION_STATE_AUTO_LAND, False),
+])
+def test_offboard_setpoints_pause_during_px4_land(nav_state, expected):
+    # Regression: adapter setpoints interleaved with PX4 Land setpoints kept
+    # the land detector from ever reporting landed.
+    assert offboard_setpoints_allowed(nav_state) is expected

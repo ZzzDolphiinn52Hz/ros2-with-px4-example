@@ -80,7 +80,9 @@
   healthy/slow windows and a focus test are recorded in `verification.md`;
   the root cause and real USB-joystick comparison remain open.
 - [ ] Investigate PX4 SITL IMU timeout events independently of camera
-  resolution and QGC control-link loss.
+  resolution and QGC control-link loss. 2026-12-06 isolation (verification):
+  40 ms PX4 accel timeout, occurs at baseline; full stack raises the rate.
+  Next: compare `performance` power profile and `PX4_SIM_SPEED_FACTOR`.
 - [x] Limit SITL visual descent to 0.05 m/s after switching to ID 1; retain
   0.10 m/s on ID 0 and the shared/Pi defaults. Asset and PID tests passed.
 - [x] Move the SITL ID 0 to ID 1 switch range to 0.8 m; retain the 0.05 m/s
@@ -104,7 +106,17 @@
   (`sim_aruco_landing.launch.py`); verify with
   `python3 -m pytest -q src/px4_uavcup_control/test/test_touchdown.py`
   (23 passed) and node tests in `test_capture_clock.py`.
-- [ ] `./uavcup sim-setup` and `colcon test` for control + simulation on the
-  ROS workstation (NOT RUN in this session: no ROS/shell on the host).
-- [ ] Human-gated SITL flight: automatic Land after touchdown evidence,
-  `landed=true` and disarm with no QGC mode change (NOT RUN).
+- [x] `./uavcup sim-setup` and `colcon test` for control + simulation on the
+  ROS workstation: build passed; control 73/73 and simulation 15/15 pytest
+  (simulation needs `PYTHONNOUSERSITE=1` on this host). See the 2026-12-06
+  18:56 section of `verification.md`.
+- [x] Human-gated SITL flight: automatic Land after touchdown evidence,
+  `landed=true` and disarm with no QGC mode change. PASS once at 22:04
+  (`landing_20261206_220413`) after pausing adapter setpoints in AUTO_LAND.
+- [x] Raise SITL ID 1 latch gate to 0.40 m (launch override, asset test,
+  plot default, docs); simulation 15/15, control 73/73.
+- [x] Repeat the SITL landing for repeatability at the 0.40 m gate: 5/5
+  valid PASS (22:38, 22:56, 23:16, 23:22, 23:25; see verification.md).
+  Runs with accel timeouts or truncated bags not counted.
+- [ ] Decide whether the adapter stays paused after disarm (nav_state
+  reverts to 14 and setpoints resume).

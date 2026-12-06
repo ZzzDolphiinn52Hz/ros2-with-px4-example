@@ -11,8 +11,8 @@ SITL adds an 8×8×5 cm package carrying an 80 mm ID 1 marker beside the
 The landing PID starts on ID 0 and switches once to ID 1 at ID 0 camera range
 ≤0.8 m after three recent ID 1 frames. Missing ID 1 holds zero motion and
 reaches marker timeout. The real Pi profile remains single-marker.
-In SITL, visual ID 1 tracking continues to 0.30 m camera-to-marker range
-(about 0.15 m nominal gripper clearance), then the controller latches XY/yaw
+In SITL, visual ID 1 tracking continues to 0.40 m camera-to-marker range
+(about 0.25 m nominal gripper clearance; 0.30 m before 2026-12-06 22:30), then the controller latches XY/yaw
 and continues PID Z descent at 0.05 m/s. It requests PX4 Land on ground
 contact and disarm only after PX4 confirms landed.
 
@@ -63,7 +63,7 @@ adapter then take over only after each explicit service gate is invoked.
 
 ## Safety Boundaries
 
-- SITL may latch XY/yaw only after a fresh ID 1 pose at camera range ≤0.30 m
+- SITL may latch XY/yaw only after a fresh ID 1 pose at camera range ≤0.40 m
   and confirmed XY/yaw alignment; it requests PX4 AUTO_LAND on PX4 ground
   contact or confirmed stalled-descent evidence, never on marker range alone.
   It must wait for Land nav state and PX4 landed confirmation before requesting

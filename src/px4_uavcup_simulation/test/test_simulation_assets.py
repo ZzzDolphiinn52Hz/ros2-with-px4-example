@@ -23,7 +23,7 @@ def test_sitl_visual_land_handoff_skips_blind_descent():
     assert overrides['maximum_descent_speed_m_s'] == 0.10
     assert overrides['secondary_maximum_descent_speed_m_s'] == 0.05
     assert overrides['visual_land_handoff_enabled'] is True
-    assert overrides['visual_land_handoff_range_m'] == 0.30
+    assert overrides['visual_land_handoff_range_m'] == 0.40
     assert overrides['px4_land_handoff_enabled'] is True
     assert overrides['visual_final_descent_timeout_s'] == 30.0
 

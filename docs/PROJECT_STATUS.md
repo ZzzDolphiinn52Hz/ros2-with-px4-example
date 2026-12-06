@@ -1,6 +1,47 @@
 # Project Handoff Status
 
-**Updated**: 2026-12-06
+**Updated**: 2026-12-06 (SITL 0.40 m gate: 5/5 PASS)
+
+SITL repeatability at the 0.40 m ID 1 latch gate: 5/5 valid runs (22:38,
+22:56, 23:16, 23:22, 23:25) went Offboard → ID 0 → ID 1 → latch →
+touchdown evidence → PID Land request → PX4 `landed` (~1.5 s) → PID disarm,
+with no QGC intervention. ID 1 final error 0.007–0.043 m, yaw < 2.2°. Runs
+with PX4 SITL accel timeouts or truncated bags were excluded. Bags are now
+recorded without images (older bags were stripped of images). The plot
+script now accepts a run whose `search` state was too brief to record. This
+is SITL evidence only, not hardware readiness. Open: adapter behaviour after
+disarm; PX4 SITL IMU timeouts; hardware bench procedure.
+
+SITL ID 1 latch gate raised from 0.30 to 0.40 m (SITL launch only) after a
+~70 s stall at the 0.20 m minimum-altitude clamp in run 22:23. With 0.30 m:
+3/3 valid runs autonomous Land → landed → disarm. Next: repeat runs at
+0.40 m (count them separately).
+
+22:04 SITL landing (bag `landing_20261206_220413`): with the AUTO_LAND
+setpoint pause, PID requested Land from touchdown evidence, PX4 reported
+`landed` 1.5 s later and the PID disarm request was accepted, with no QGC
+intervention. PASS for one SITL run only. Open: repeatability runs; adapter
+resumes setpoints after disarm (nav_state reverts to 14).
+
+21:56 SITL landing: automatic Land request worked again, but PX4 stayed in
+Land 80 s without `landed`; PID aborted correctly after 15 s. Root cause: the
+enabled adapter kept publishing Offboard setpoints during AUTO_LAND on the
+same uORB `trajectory_setpoint`. Fixed in `cmd_vel_to_px4.py` (pause outputs
+while nav_state=18) with regression test; bridge 31/31, control 73/73,
+simulation 15/15. Next: SITL flight with the fix, no QGC intervention,
+expect `landed=true` then PID disarm.
+
+21:46 operator SITL landing (bag `landing_20261206_214642`, ULog
+`14_44_22.ulg`, host power profile `performance`): ID 0→ID 1 switch, latch
+and the **automatic PX4 Land request from SITL stalled-descent evidence**
+worked (Land 2.3 s after ground-truth contact, ACK accepted, nav_state 18, no
+QGC mode change). PX4 had not reported `landed` 6.8 s into Land when QGC
+force-disarmed, so autonomous landed + PID disarm is still NOT VERIFIED. The
+PID abort text `PX4 did not enter Land mode` after that disarm is misleading.
+Accel timeouts disappeared in flight after leaving the `balanced` power
+profile. Plots: `artifacts/gazebo_aruco_landing/flight_20261206_214642_*`.
+Next: repeat the landing and let PX4 Land run (PID 15 s landed timeout)
+without manual disarm.
 
 Missed Offboard contact, diagnosed from bag `landing_20261206_163441`, ULog
 `09_34_09.ulg` and ULog `08_52_15.ulg`. PX4 v1.17 sets `ground_contact` in a
@@ -16,9 +57,11 @@ without evidence; disarm still requires PX4 `landed=true`. Offline replay
 confirmed contact 4.0 s and 2.4 s after ground-truth contact, with no
 airborne confirmations in either log's commanded-descent sweep. Detector
 tests passed 23/23. Control tests passed 52/52 with local ROS stubs. ROS
-build/colcon test and the SITL flight are **NOT RUN**. Pi config is
-unchanged. Next: `./uavcup sim-setup`, colcon test for control/simulation,
-then a human-gated SITL landing. Check `land_request_reason`, nav_state 18,
+build and colcon tests now pass on this host: `./uavcup sim-setup` built 6
+packages; control 73/73 and simulation 15/15 pytest (simulation needs
+`PYTHONNOUSERSITE=1` because the user-site numpy 2.x shadows system cv2). The
+SITL flight is **NOT RUN**. Pi config is unchanged. Next: a human-gated SITL
+landing. Check `land_request_reason`, nav_state 18,
 `landed=true` and PID disarm without QGC intervention.
 
 The plotting script now generates `*_range_altitude.png` alongside the 3D

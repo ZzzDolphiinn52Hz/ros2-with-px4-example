@@ -101,7 +101,12 @@ def read_truth(path, bag_modes, bag_states):
     land_log = event_time(changes, 18, off_log)
     scale = (land_log - off_log) / (land_bag - off_bag)
     to_log = lambda bag_time: off_log + (bag_time - off_bag) * scale
-    start_bag = event_time(bag_states, 'search', off_bag)
+    # PID start: first non-idle state; `search` may be too brief to be
+    # recorded when the marker is already visible at enable.
+    start_bag = next((t for t, state in bag_states
+                      if t > off_bag and state != 'idle'), None)
+    if start_bag is None:
+        raise RuntimeError('PID never left idle after Offboard')
     start_log = to_log(start_bag)
     # First stationary physical contact after PID starts, including flights
     # where the operator requests PX4 Land only after touchdown.
@@ -161,7 +166,7 @@ def main():
     parser.add_argument('--bag', type=Path, required=True)
     parser.add_argument('--ulog', type=Path, required=True)
     parser.add_argument('--output-prefix', type=Path, required=True)
-    parser.add_argument('--latch-range-m', type=float, default=0.30,
+    parser.add_argument('--latch-range-m', type=float, default=0.40,
                         help='Configured camera-to-ID1 latch gate for this flight')
     parser.add_argument('--plotly-source', type=Path, default=Path(
         'artifacts/gazebo_aruco_landing/'
