@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Thử nghiệm hạ cánh ArUco trong Gazebo</title>
+<style>
+  :root { --bg:#fff; --fg:#1b1f24; --mute:#5c6670; --line:#dde2e8; --soft:#f4f6f8; --accent:#0b62c4; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.65 system-ui, "Segoe UI", Roboto, sans-serif; }
+  main, header, nav div { max-width: 980px; margin: 0 auto; padding: 0 20px; }
+  header { padding-top: 40px; padding-bottom: 16px; }
+  h1 { font-size: 1.8rem; line-height:1.25; margin:0 0 8px; }
+  h2 { font-size: 1.35rem; margin: 48px 0 12px; padding-top: 8px; border-top: 2px solid var(--line); }
+  h3 { font-size: 1.08rem; margin: 28px 0 8px; }
+  p.lead { color: var(--mute); margin:0; }
+  nav { position: sticky; top:0; background: rgba(255,255,255,.96); border-bottom:1px solid var(--line); z-index:2; }
+  nav a { display:inline-block; padding:10px 14px 10px 0; color:var(--accent); text-decoration:none; font-size:.93rem; }
+  .cards { display:grid; grid-template-columns: repeat(auto-fit, minmax(200px,1fr)); gap:12px; margin:16px 0; }
+  .card { background:var(--soft); border:1px solid var(--line); border-radius:8px; padding:12px 14px; }
+  .card b { display:block; font-size:1.35rem; }
+  .card span { color:var(--mute); font-size:.9rem; }
+  .two { display:grid; grid-template-columns: repeat(auto-fit, minmax(300px,1fr)); gap:14px; }
+  figure { margin: 16px 0; }
+  figcaption { color:var(--mute); font-size:.9rem; margin-top:6px; }
+  img, video { width:100%; height:auto; border:1px solid var(--line); border-radius:6px; display:block; background:#000; }
+  img { background:#fff; }
+  .scroll { overflow-x:auto; }
+  table { border-collapse: collapse; width:100%; font-size:.92rem; margin:10px 0; font-variant-numeric: tabular-nums; }
+  th, td { border-bottom:1px solid var(--line); padding:7px 10px; text-align:center; }
+  th { background:var(--soft); }
+  details { margin: 12px 0; }
+  summary { cursor:pointer; color:var(--accent); }
+  .note { border-left:4px solid var(--accent); background:var(--soft); padding:10px 14px; margin:14px 0; }
+  footer { margin: 48px 0 32px; color:var(--mute); font-size:.85rem; text-align:center; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Báo cáo DA2 - Precision Landing: Experiments in Gazebo Simulation</h1>
+  <p class="lead">UAV PX4 + ROS 2, PX4 SITL. So sánh cấu hình một marker  với cấu hình hai marker.</p>
+</header>
+<nav><div>
+  <a href="#tomtat">Tóm tắt</a><a href="#don">Một marker</a><a href="#thietke">Thiết kế hai marker</a><a href="#hai">Kết quả hai marker</a><a href="#sosanh">So sánh</a><a href="#gioihan">Giới hạn</a>
+</div></nav>
+<main>
+
+<section id="tomtat">
+  <h2>Tóm tắt</h2>
+  <div class="cards">
+    <div class="card"><b>0,23 &rarr; 0,06 m/s</b><span>Giảm vận tốc chạm đất trung bình</span></div>
+    <div class="card"><b>0,42 &rarr; 0,03 m</b><span>Giảm độ nảy lớn nhất sau chạm</span></div>
+  </div>
+  <figure><a href="img/two-marker-principle.png"><img src="img/two-marker-principle.png" alt="Nguyên lí hạ cánh bằng hai marker ID 0 và ID 1"></a>
+  <figcaption>Nguyên lí hạ cánh bằng hai marker ID&nbsp;0 và ID&nbsp;1.</figcaption></figure>
+  <figure><video controls preload="metadata" poster="video/double-marker1.jpg" src="video/double-marker1.mp4"></video>
+  <figcaption>Hạ cánh bằng hai marker: Gazebo, QGroundControl và ảnh camera hướng xuống.</figcaption></figure>
+</section>
+
+<section id="don">
+  <h2>1. Hạn chế của một marker 25&times;25&nbsp;cm</h2>
+  <p>Logic ở giai đoạn này bám marker đến khoảng 0,3&nbsp;m rồi chốt vị trí ngang và hạ thẳng đứng không dùng marker.</p>
+  <div>
+    <figure><video controls preload="metadata" poster="video/single-marker1.jpg" src="video/single-marker1.mp4"></video><figcaption>Marker đơn, video 1</figcaption></figure>
+    <figure><video controls preload="metadata" poster="video/single-marker2.jpg" src="video/single-marker2.mp4"></video><figcaption>Marker đơn, video 2</figcaption></figure>
+    <figure><video controls preload="metadata" poster="video/single-marker3.jpg" src="video/single-marker3.mp4"></video><figcaption>Marker đơn, video 3</figcaption></figure>
+  </div>
+
+  <h3>Va chạm khi chạm đất</h3>
+  <div class="scroll"><table>
+    <tr><th>Lần</th><th>Chạm đất đầu tiên (s)</th><th>Vận tốc chạm (m/s)</th><th>Gia tốc đỉnh (m/s² / g)</th><th>Nảy lên trong 10 s (m)</th><th>Chạm đất &rarr; landed (s)</th></tr>
+    <tr><td>1</td><td>41,6</td><td>0,219</td><td>35,9 / 3,7</td><td>0,02</td><td>27,6</td></tr>
+    <tr><td>2</td><td>39,9</td><td>0,116</td><td>9,9 / 1,0</td><td>0,03</td><td>không có</td></tr>
+    <tr><td>3</td><td>30,6</td><td>0,364</td><td>21,8 / 2,2</td><td>0,42</td><td>52,7</td></tr>
+  </table></div>
+  <p>PX4 không tự nhận biết chạm đất trong chế độ Offboard; Land được kích hoạt từ bên ngoài bộ điều khiển hạ cánh.</p>
+
+  <h3>Sai số bám marker cuối</h3>
+  <div class="scroll"><table>
+    <tr><th>Lần</th><th>Sai số ngang cuối (m)</th><th>Sai số yaw cuối (&deg;)</th></tr>
+    <tr><td>1</td><td>0,021</td><td>1,68</td></tr>
+    <tr><td>2</td><td>0,027</td><td>1,62</td></tr>
+    <tr><td>3</td><td>0,014</td><td>&asymp;1,7</td></tr>
+  </table></div>
+  <div class="note">Marker đơn bám khá tốt. Tuy nhiên sai số tính so với tâm bệ chứ không phải tâm kiện hàng, và không phản ánh chất lượng chạm đất.</div>
+
+  <figure><a href="img/04-single-marker-trajectory-3d.png"><img loading="lazy" src="img/04-single-marker-trajectory-3d.png" alt="Quỹ đạo 3D ba lần hạ cánh marker đơn"></a><figcaption>Quỹ đạo ground-truth của ba lần hạ cánh.</figcaption></figure>
+  <details><summary>Đồ thị độ cao, vận tốc, gia tốc của từng lần</summary>
+    <figure><img loading="lazy" src="img/04-single-marker-touchdown-1.png" alt="Đồ thị chạm đất lần 1"><figcaption>Lần 1</figcaption></figure>
+    <figure><img loading="lazy" src="img/04-single-marker-touchdown-2.png" alt="Đồ thị chạm đất lần 2"><figcaption>Lần 2</figcaption></figure>
+    <figure><img loading="lazy" src="img/04-single-marker-touchdown-3.png" alt="Đồ thị chạm đất lần 3"><figcaption>Lần 3</figcaption></figure>
+  </details>
+</section>
+
+<section id="thietke">
+  <h2>2. Thiết kế hạ cánh bằng hai marker</h2>
+  <div class="two">
+    <figure><img src="img/04-marker-layout-oblique.png" alt="Bệ và kiện hàng nhìn nghiêng"><figcaption>Nhìn nghiêng</figcaption></figure>
+    <figure><img src="img/04-marker-layout-top.png" alt="Bệ và kiện hàng nhìn từ trên"><figcaption>Nhìn từ trên</figcaption></figure>
+  </div>
+  <p>ID&nbsp;0 (250&nbsp;mm) nằm giữa bệ 330&times;330&nbsp;mm. ID&nbsp;1 (80&nbsp;mm) dán trên kiện hàng 8&times;8&times;5&nbsp;cm, cách tâm bệ 0,215&nbsp;m.</p>
+  <div class="cards">
+    <div class="card"><b>Pha 1 · ID 0</b><span>Tiếp cận từ xa, giảm tối đa 0,10 m/s</span></div>
+    <div class="card"><b>Pha 2 · ID 1</b><span>Chuyển khi camera cách ID 0 &le; 0,8 m; căn theo kiện hàng, giảm 0,05 m/s</span></div>
+    <div class="card"><b>Pha 3 · Chốt</b><span>Chốt XY/yaw khi ID 1 &le; 0,40 m, sai số &le; 0,08 m và &le; 0,12 rad; hạ thẳng, Land, disarm</span></div>
+  </div>
+</section>
+
+<section id="hai">
+  <h2>3. Kết quả năm lần hạ cánh bằng hai marker</h2>
+  <div class="scroll"><table>
+    <tr><th>Lần</th><th>RMSE sai số ngang ID 1 (m)</th><th>Sai số ngang cuối (m)</th><th>Sai số yaw cuối (&deg;)</th></tr>
+    <tr><td>1</td><td>0,082</td><td>0,007</td><td>1,60</td></tr>
+    <tr><td>2</td><td>0,068</td><td>0,037</td><td>1,90</td></tr>
+    <tr><td>3</td><td>0,087</td><td>0,033</td><td>1,58</td></tr>
+    <tr><td>4</td><td>0,080</td><td>0,043</td><td>2,12</td></tr>
+    <tr><td>5</td><td>0,104</td><td>0,025</td><td>1,81</td></tr>
+    <tr><th>TB</th><th>0,084</th><th>0,029</th><th>1,80</th></tr>
+  </table></div>
+  <div class="scroll"><table>
+    <tr><th>Lần</th><th>Chạm đất đầu tiên (s)</th><th>Vận tốc chạm (m/s)</th><th>Gia tốc đỉnh (m/s² / g)</th><th>Nảy lên trong 10 s (m)</th><th>Chạm đất &rarr; landed (s)</th></tr>
+    <tr><td>1</td><td>53,2</td><td>0,028</td><td>9,8 / 1,0</td><td>0,03</td><td>5,5</td></tr>
+    <tr><td>2</td><td>46,9</td><td>0,128</td><td>24,3 / 2,5</td><td>0,03</td><td>10,7</td></tr>
+    <tr><td>3</td><td>45,3</td><td>0,045</td><td>9,8 / 1,0</td><td>0,03</td><td>4,4</td></tr>
+    <tr><td>4</td><td>40,5</td><td>0,042</td><td>9,8 / 1,0</td><td>0,03</td><td>4,5</td></tr>
+    <tr><td>5</td><td>47,1</td><td>0,048</td><td>9,8 / 1,0</td><td>0,03</td><td>4,5</td></tr>
+  </table></div>
+
+  <figure><a href="img/04-sim-two-marker-5runs_trajectory_3d_overview.png"><img loading="lazy" src="img/04-sim-two-marker-5runs_trajectory_3d_overview.png" alt="Quỹ đạo 3D năm lần hạ cánh hai marker"></a><figcaption>Quỹ đạo ground-truth. Điểm chạm đầu tiên của cả năm lần nằm trong bán kính 0,023 m quanh điểm trung bình (độ lặp lại, không phải sai số so với kiện hàng).</figcaption></figure>
+  <figure><a href="img/04-sim-two-marker-5runs_tracking_overview.png"><img loading="lazy" src="img/04-sim-two-marker-5runs_tracking_overview.png" alt="Sai số bám marker của năm lần"></a><figcaption>Sai số bám marker của năm lần (bấm để phóng to).</figcaption></figure>
+  <figure><a href="img/04-sim-two-marker-5runs_range_altitude_overview.png"><img loading="lazy" src="img/04-sim-two-marker-5runs_range_altitude_overview.png" alt="Khoảng cách camera-marker và độ cao"></a><figcaption>Khoảng cách camera–marker và độ cao PX4. Lần 2 giữ độ cao quanh 0,7 m khoảng 12 s; nguyên nhân chưa xác định.</figcaption></figure>
+</section>
+
+<section id="sosanh">
+  <h2>4. So sánh</h2>
+  <div class="scroll"><table>
+    <tr><th>Chỉ tiêu</th><th>Một marker (3 lần)</th><th>Hai marker (5 lần)</th></tr>
+    <tr><td>Vận tốc chạm đất (m/s)</td><td>0,12–0,36 (TB 0,23)</td><td>0,03–0,13 (TB 0,06)</td></tr>
+    <tr><td>Gia tốc đỉnh (g)</td><td>1,0–3,7 (TB 2,3)</td><td>1,0–2,5 (TB 1,3)</td></tr>
+    <tr><td>Độ nảy lớn nhất (m)</td><td>0,42</td><td>0,03</td></tr>
+    <tr><td>Chạm đất &rarr; landed (s)</td><td>28–53, Land thủ công; một lần không có</td><td>4,4–10,7, tự động</td></tr>
+    <tr><td>Thời gian đến lần chạm đầu (s)</td><td>31–42</td><td>40–53</td></tr>
+  </table></div>
+  <div class="note">Mức cải thiện không chỉ do thêm marker: cấu hình hai marker còn hạ cuối chậm hơn (0,05 so với 0,10 m/s) và có cơ chế tự chuyển Land.</div>
+</section>
+
+<section id="gioihan">
+  <h2>5. Giới hạn của kết quả mô phỏng</h2>
+  <ul>
+    <li>Khả năng gắp kiện hàng chưa được kiểm chứng; cơ cấu gắp chưa được mô phỏng.</li>
+    <li>Cơ chế nhận biết chạm đất ở vận tốc hạ thấp cần kiểm chứng lại với cảm biến và mặt đất thực.</li>
+    <li>Mô phỏng chưa có gió, rung động, thay đổi ánh sáng và sai số hiệu chuẩn camera.</li>
+  </ul>
+</section>
+</main>
+</body>
+</html>
