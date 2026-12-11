@@ -338,7 +338,7 @@ case "$command" in
     require_workspace_build
     ros_run "for t in /uav/aruco/target_pose /uav/aruco/secondary_pose \
       /uav/aruco/status /fmu/out/vehicle_status_v1 \
-      /fmu/out/vehicle_local_position_v1 /fmu/out/vehicle_land_detected; do \
+      /fmu/out/vehicle_local_position /fmu/out/vehicle_land_detected; do \
       echo \"== \$t\"; timeout 4 ros2 topic hz \$t 2>&1 | grep -m1 average \
       || echo '   no messages in 4 s'; done; \
       echo '== landing_state'; timeout 3 ros2 topic echo --once \
@@ -356,7 +356,7 @@ case "$command" in
       /uav/aruco/landing_state /uav/aruco/landing_status \
       /aruco_land/cmd_vel \
       /fmu/out/vehicle_status_v1 \
-      /fmu/out/vehicle_local_position_v1 \
+      /fmu/out/vehicle_local_position \
       /fmu/out/vehicle_attitude \
       /fmu/out/vehicle_land_detected \
       /fmu/out/vehicle_command_ack \

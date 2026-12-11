@@ -25,7 +25,18 @@ def generate_launch_description() -> LaunchDescription:
     landing_config = os.path.join(control_share, 'config', 'landing.yaml')
     bridge_config = os.path.join(bridge_share, 'config', 'px4_bridge.yaml')
 
+    # The vehicle FC bridge publishes VehicleLocalPosition unversioned
+    # (/fmu/out/vehicle_local_position, ~95 Hz; checked 2026-12-11). Its CDR
+    # fields decode correctly with px4_msgs v1.17. SITL (PX4 v1.17) uses the
+    # _v1 name from the shared YAML files.
+    local_position = {
+        'local_position_topic': LaunchConfiguration('px4_local_position_topic'),
+    }
+
     return LaunchDescription([
+        DeclareLaunchArgument(
+            'px4_local_position_topic',
+            default_value='/fmu/out/vehicle_local_position'),
         DeclareLaunchArgument(
             'publish_aruco_debug_topics', default_value='false'),
         DeclareLaunchArgument(
@@ -49,13 +60,13 @@ def generate_launch_description() -> LaunchDescription:
             executable='aruco_landing_pid_node',
             name='aruco_landing_pid',
             output='screen',
-            parameters=[landing_config],
+            parameters=[landing_config, local_position],
         ),
         Node(
             package='px4_uavcup_px4_bridge',
             executable='cmd_vel_to_px4',
             name='cmd_vel_to_px4',
             output='screen',
-            parameters=[bridge_config],
+            parameters=[bridge_config, local_position],
         ),
     ])
