@@ -118,5 +118,11 @@
 - [x] Repeat the SITL landing for repeatability at the 0.40 m gate: 5/5
   valid PASS (22:38, 22:56, 23:16, 23:22, 23:25; see verification.md).
   Runs with accel timeouts or truncated bags not counted.
+- [x] Port the SITL two-marker visual final descent to the Pi profile
+  (`aruco.yaml`, `landing.yaml`, Pi launch local-position topic, `pi-*`
+  commands); unit tests 149/149 on Pi; camera and PX4 topics checked
+  disarmed on the bench (2026-12-11).
+- [ ] Hardware bench with props off and first flight per
+  `docs/PI_ARUCO_LANDING_BENCH.md` (NOT RUN).
 - [ ] Decide whether the adapter stays paused after disarm (nav_state
   reverts to 14 and setpoints resume).

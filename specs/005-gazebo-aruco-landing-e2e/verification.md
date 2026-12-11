@@ -1,5 +1,37 @@
 # Verification: Gazebo ArUco Landing End-to-End
 
+## Pi profile ported to SITL logic — 2026-12-11
+
+Commits `6ebf9e64`, `ec38b64e` on `feature/sitl-aruco-1280x960`, pushed;
+Pi fast-forwarded from `main` `d1d80f0` (clean tree). Local and Pi HEAD
+`ec38b64e`, `src/px4_msgs` `86d8239e` (v1.17.0) on both.
+
+- Changes: `aruco.yaml` two-marker target (ID 0 0.25 m, ID 1 0.08 m);
+  `landing.yaml` ID 1 switch 0.8 m, descent 0.10/0.05 m/s, latch 0.40 m,
+  `visual_land_handoff_enabled` and `px4_land_handoff_enabled` true, 30 s
+  final-descent timeout; PID and adapter still start disabled. Touchdown
+  reason renamed `stalled-descent touchdown evidence`. New `pi-*` commands.
+- Dev machine: perception 45, control 73, bridge 31, simulation 15 passed.
+- Pi: build OK; `./uavcup unit-test` 149 tests, 0 failures.
+- Pi doctor: IMX500 detected, Picamera2 OK, `/dev/ttyAMA0` present,
+  throttled=0x0, 50 °C, 5.0 V. ZipDepth model missing (not used here).
+- Pi stack (`aruco-camera` + `aruco-vehicle`, vehicle disarmed, Position
+  mode): `/uav/aruco/status` 15.0 Hz; no marker in view so ID 0/1 poses
+  NOT RUN; `vehicle_attitude` 97 Hz, `vehicle_odometry` 24 Hz,
+  `vehicle_status_v1` 1.3–2 Hz, `vehicle_land_detected` 1 Hz.
+- Found and fixed: the FC publishes `/fmu/out/vehicle_local_position`
+  (~95 Hz) and `vehicle_local_position_v1` has **no publisher**, so the
+  adapter showed `altitude=unknown`. Every field decoded sanely with
+  px4_msgs v1.17 (z 0.097 m, dist_bottom 0.21 m, eph/epv, hagl limits).
+  The Pi launch now overrides `local_position_topic`; afterwards the adapter
+  logged `altitude=0.00m nav_state=4` and PID status showed
+  `dist_bottom_m=0.205`, `landed=true`, `px4_nav_state=4`.
+- FC subscribers seen for `/fmu/in/trajectory_setpoint` and
+  `/fmu/in/vehicle_command`; `/fmu/in/offboard_control_mode` was not
+  resolved during discovery — confirm Offboard ACK on the bench.
+- NOT RUN: marker detection with the physical target, adapter/Offboard
+  request on hardware, props-off bench, flight.
+
 ## SITL landings 23:22 and 23:25 — PASS at the 0.40 m gate (runs 4–5) — 2026-12-06
 
 Both bags recorded without images through `complete`; ULogs have no accel

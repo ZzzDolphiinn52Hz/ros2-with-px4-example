@@ -50,7 +50,11 @@ original measured IMX500 640×480 intrinsic matrix at the original field of
 view, with an ideal pinhole model (`D=0`) because the Gazebo Harmonic Ogre2
 renderer does not implement Brown lens distortion. This does not change the
 real-camera calibration contract. The Gazebo detector launch overrides the
-marker size to `0.25 m`; the real Pi profile remains `0.08 m`.
+marker size to `0.25 m`; since 2026-12-11 the real Pi profile uses the same
+two-marker target (ID 0 `0.25 m`, ID 1 `0.08 m`) and the same landing logic.
+On the Pi, `pi_aruco_vehicle.launch.py` subscribes to the FC's unversioned
+`/fmu/out/vehicle_local_position` (no `_v1` publisher on that FC; fields
+decode with px4_msgs v1.17); SITL uses `_v1`.
 The SITL detector publishes ID 1 on `/uav/aruco/secondary_pose`. The SITL
 controller switches once from ID 0 to ID 1 when ID 0 range is at most 0.6 m
 and three ID 1 captures arrive consecutively with the last at most 0.35 s old.
@@ -107,8 +111,8 @@ commands 0.05 m/s downward while the bridge holds latched X/Y/yaw. PX4 v1.17
 when the trajectory velocity setpoint is at least `1.1 * LNDMC_Z_VEL_MAX`
 (0.275 m/s with the default 0.25 m/s) or thrust is below its low-throttle
 threshold, so it does not report contact at this rate. The PID therefore
-requests PX4 Land on either PX4 `ground_contact`/`maybe_landed` **or** SITL
-touchdown evidence from `/fmu/out/vehicle_local_position_v1` (PX4 sample
+requests PX4 Land on either PX4 `ground_contact`/`maybe_landed` **or**
+stalled-descent touchdown evidence from PX4 local position (PX4 sample
 timestamps): at least 2.0 s after latch; at least
 `max(0.03 m, 0.5 * gripper clearance at latch)` measured descent since latch;
 a full 1.5 s window whose downward progress is at most 25% of the commanded

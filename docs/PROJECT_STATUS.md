@@ -1,6 +1,14 @@
 # Project Handoff Status
 
-**Updated**: 2026-12-06 (SITL 0.40 m gate: 5/5 PASS)
+**Updated**: 2026-12-11 (Pi profile uses SITL landing logic)
+
+Pi profile now runs the SITL two-marker visual final descent (ID 0 250 mm,
+ID 1 80 mm, latch 0.40 m, PID Land request, disarm after PX4 `landed`).
+Pi synced to `ec38b64e`, 149/149 unit tests. Camera and PX4 links checked
+disarmed; the FC publishes unversioned `/fmu/out/vehicle_local_position`,
+now used by the Pi launch. Next: props-off bench and first flight per
+`docs/PI_ARUCO_LANDING_BENCH.md` (NOT RUN). Not flight-approved.
+
 
 SITL repeatability at the 0.40 m ID 1 latch gate: 5/5 valid runs (22:38,
 22:56, 23:16, 23:22, 23:25) went Offboard → ID 0 → ID 1 → latch →
