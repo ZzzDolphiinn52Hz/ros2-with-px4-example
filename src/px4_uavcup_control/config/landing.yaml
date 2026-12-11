@@ -2,9 +2,10 @@ aruco_landing_pid:
   ros__parameters:
     enabled: false
     target_pose_topic: /uav/aruco/target_pose
-    # Empty on Pi; the SITL launch enables ID 1 and overrides the range gate.
-    secondary_pose_topic: ''
-    secondary_switch_distance_m: 0.5
+    # Two-marker target (same as SITL): ID 0 250 mm, ID 1 80 mm. Switch to
+    # ID 1 below 0.8 m camera range to ID 0.
+    secondary_pose_topic: /uav/aruco/secondary_pose
+    secondary_switch_distance_m: 0.8
     secondary_confirmation_frames: 3
     secondary_switch_fresh_s: 0.35
     cmd_vel_topic: /aruco_land/cmd_vel
@@ -24,7 +25,8 @@ aruco_landing_pid:
     blind_transition_yaw_tolerance_rad: 0.12
     descent_alignment_radius_m: 0.15
     vertical_kp: 0.35
-    maximum_descent_speed_m_s: 0.20
+    maximum_descent_speed_m_s: 0.10
+    secondary_maximum_descent_speed_m_s: 0.05
     final_marker_distance_m: 0.35
     lock_confirmation_frames: 5
     # Measured vertical distance from the down camera to the gripper contact
@@ -37,12 +39,14 @@ aruco_landing_pid:
     blind_descent_speed_m_s: 0.10
     touchdown_descent_speed_m_s: 0.05
     maximum_blind_descent_duration_s: 12.0
-    # Remains off in the shared/Pi profile. SITL launch opts in below.
-    px4_land_handoff_enabled: false
-    # SITL opts in to ID 1 visual final descent. After XY/yaw latch, PID
-    # continues Z descent until PX4 reports ground contact, then requests Land.
-    visual_land_handoff_enabled: false
-    visual_land_handoff_range_m: 0.18
+    # Same logic as SITL (5/5 SITL runs, 2026-12-06): track ID 1 to 0.40 m
+    # camera range, latch XY/yaw, continue PID Z descent; request PX4 Land on
+    # ground_contact or sustained stalled-descent evidence; disarm only after
+    # PX4 landed=true. Without evidence it aborts to latched hold after 30 s.
+    px4_land_handoff_enabled: true
+    visual_land_handoff_enabled: true
+    visual_land_handoff_range_m: 0.40
+    visual_final_descent_timeout_s: 30.0
     px4_land_handoff_descent_m: 0.15
     px4_land_handoff_min_duration_s: 1.0
     px4_land_mode_timeout_s: 3.0

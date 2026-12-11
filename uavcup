@@ -31,6 +31,16 @@ Commands:
   aruco-test        Run only the ArUco detector (no PX4/control nodes).
   aruco-debug       Alias for ArUco detector with debug topics/image enabled.
   aruco-vehicle     Run ArUco + landing PID + PX4 adapter; no ZipDepth.
+  pi-status         Read-only: ArUco/PX4 topic rates and landing state.
+  pi-adapter-enable Explicitly enable the PX4 adapter; no mode request.
+  pi-adapter-disable Explicitly disable the PX4 adapter.
+  pi-request-offboard Explicitly request PX4 Offboard mode.
+  pi-request-posctl Explicitly request PX4 Position mode.
+  pi-pid-enable     Explicitly enable PID; landing remains IDLE.
+  pi-pid-disable    Explicitly disable PID and return it to IDLE.
+  pi-landing-start  Explicitly start the enabled landing state machine.
+  pi-landing-abort  Explicitly abort landing and publish zero cmd_vel.
+  pi-landing-record Record landing/PX4 topics (no images) until Ctrl+C.
   zipdepth-test     Run only ZipDepth (no PX4/control nodes).
   perception-test   Run ArUco and ZipDepth together (no PX4/control nodes).
   vehicle           Run the full perception/control/PX4 ROS stack.
@@ -286,6 +296,73 @@ case "$command" in
   aruco-vehicle)
     require_workspace_build
     ros_run ros2 launch px4_uavcup_bringup pi_aruco_vehicle.launch.py
+    ;;
+
+  # Pi operator commands mirror sim-*: each is one explicit human action.
+  pi-adapter-enable|pi-adapter-disable)
+    require_workspace_build
+    adapter_value=false
+    [[ "$command" == "pi-adapter-enable" ]] && adapter_value=true
+    ros_run ros2 service call /cmd_vel_to_px4/enable std_srvs/srv/SetBool \
+      "\"{data: $adapter_value}\""
+    ;;
+
+  pi-request-offboard|pi-request-posctl)
+    require_workspace_build
+    ros_run ros2 service call "/cmd_vel_to_px4/request_${command#pi-request-}" \
+      std_srvs/srv/Trigger "'{}'"
+    ;;
+
+  pi-pid-enable|pi-pid-disable)
+    require_workspace_build
+    pid_value=false
+    [[ "$command" == "pi-pid-enable" ]] && pid_value=true
+    ros_run ros2 service call /aruco_landing_pid/enable std_srvs/srv/SetBool \
+      "\"{data: $pid_value}\""
+    ;;
+
+  pi-landing-start)
+    require_workspace_build
+    ros_run ros2 service call /aruco_landing_pid/start_landing \
+      std_srvs/srv/Trigger "'{}'"
+    ;;
+
+  pi-landing-abort)
+    require_workspace_build
+    ros_run ros2 service call /aruco_landing_pid/abort \
+      std_srvs/srv/Trigger "'{}'"
+    ;;
+
+  pi-status)
+    # Read-only: topic rates for camera/ArUco/PX4 and PID/adapter state.
+    require_workspace_build
+    ros_run "for t in /uav/aruco/target_pose /uav/aruco/secondary_pose \
+      /uav/aruco/status /fmu/out/vehicle_status_v1 \
+      /fmu/out/vehicle_local_position_v1 /fmu/out/vehicle_land_detected; do \
+      echo \"== \$t\"; timeout 4 ros2 topic hz \$t 2>&1 | grep -m1 average \
+      || echo '   no messages in 4 s'; done; \
+      echo '== landing_state'; timeout 3 ros2 topic echo --once \
+      /uav/aruco/landing_state 2>&1 | head -1 || true"
+    ;;
+
+  pi-landing-record)
+    require_workspace_build
+    record_root="artifacts/pi_aruco_landing"
+    mkdir -p "$WORKSPACE_DIR/$record_root"
+    record_path="$record_root/landing_$(date +%Y%m%d_%H%M%S)"
+    echo "Recording to: $WORKSPACE_DIR/$record_path (no images)"
+    ros_run ros2 bag record -o "$record_path" \
+      /uav/aruco/target_pose /uav/aruco/secondary_pose /uav/aruco/status \
+      /uav/aruco/landing_state /uav/aruco/landing_status \
+      /aruco_land/cmd_vel \
+      /fmu/out/vehicle_status_v1 \
+      /fmu/out/vehicle_local_position_v1 \
+      /fmu/out/vehicle_attitude \
+      /fmu/out/vehicle_land_detected \
+      /fmu/out/vehicle_command_ack \
+      /fmu/in/offboard_control_mode \
+      /fmu/in/trajectory_setpoint \
+      /fmu/in/vehicle_command
     ;;
 
   zipdepth-test)

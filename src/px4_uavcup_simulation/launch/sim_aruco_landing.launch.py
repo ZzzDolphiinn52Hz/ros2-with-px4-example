@@ -51,8 +51,8 @@ def generate_launch_description() -> LaunchDescription:
                 'image_topic': '/camera/down/image_raw',
                 'camera_info_topic': '/camera/down/camera_info',
                 'camera_frame_id': 'down_camera_optical_frame',
-                # Gazebo carries the 250 mm simulation target. The real Pi
-                # profile keeps the calibrated 80 mm target in aruco.yaml.
+                # Gazebo carries the same two-marker target as the real Pi
+                # profile (aruco.yaml); kept explicit here for SITL.
                 'marker_size_m': 0.25,
                 'secondary_marker_id': 1,
                 'secondary_marker_size_m': 0.08,

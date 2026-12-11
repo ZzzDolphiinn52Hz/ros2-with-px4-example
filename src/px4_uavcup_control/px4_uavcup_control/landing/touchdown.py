@@ -1,10 +1,10 @@
-"""SITL touchdown evidence for the post-latch visual final descent.
+"""Touchdown evidence for the post-latch visual final descent.
 
 PX4 v1.17 ``MulticopterLandDetector`` reports ``ground_contact`` in a
 climb-rate-controlled mode only while the trajectory velocity setpoint is at
 least ``1.1 * LNDMC_Z_VEL_MAX`` (0.275 m/s with the default 0.25 m/s), or
-when thrust has fallen below its low-throttle threshold. The SITL final
-descent commands 0.05 m/s, so PX4 cannot report contact while it remains in
+when thrust has fallen below its low-throttle threshold. The final descent
+commands 0.05 m/s (SITL and Pi profiles), so PX4 cannot report contact while it remains in
 Offboard. This module decides when the vehicle has *stopped following* the
 commanded descent for long enough to hand off to PX4 Land.
 

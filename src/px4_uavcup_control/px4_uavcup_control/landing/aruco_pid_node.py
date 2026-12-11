@@ -81,7 +81,7 @@ class ArucoLandingPidNode(Node):
         self.declare_parameter('px4_land_handoff_min_duration_s', 1.0)
         self.declare_parameter('px4_land_mode_timeout_s', 3.0)
         self.declare_parameter('px4_landed_timeout_s', 15.0)
-        # SITL visual final descent only: PX4 cannot report ground_contact
+        # Visual final descent (SITL and Pi): PX4 cannot report ground_contact
         # while Offboard commands less than 1.1 * LNDMC_Z_VEL_MAX, so the
         # PID confirms a sustained stalled descent before requesting Land.
         defaults = TouchdownConfig()
@@ -529,7 +529,7 @@ class ArucoLandingPidNode(Node):
         self._update_touchdown(message)
 
     def _update_touchdown(self, message: VehicleLocalPosition) -> None:
-        """Feed PX4 local position into the SITL stalled-descent check."""
+        """Feed PX4 local position into the stalled-descent check."""
         if (self._state is not LandingState.VISUAL_FINAL_DESCENT
                 or self._land_future is not None
                 or not self._touchdown.active):
@@ -548,7 +548,7 @@ class ArucoLandingPidNode(Node):
             marker_clearance)
         if evidence.confirmed:
             self.get_logger().warning(
-                'SITL touchdown evidence confirmed: descent stalled for '
+                'Touchdown evidence confirmed: descent stalled for '
                 f'{self._touchdown.config.confirm_s:.1f}s after '
                 f'{evidence.progress_m:.3f} m measured descent',
                 throttle_duration_sec=2.0)
@@ -944,7 +944,7 @@ class ArucoLandingPidNode(Node):
                     self._request_px4_land(now, 'PX4 ground_contact')
                 elif self._touchdown.last.confirmed:
                     self._request_px4_land(
-                        now, 'SITL stalled-descent touchdown evidence')
+                        now, 'stalled-descent touchdown evidence')
                 elif now - started > self._final_descent_timeout:
                     self._abort(
                         'visual final descent timeout without touchdown '

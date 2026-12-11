@@ -35,8 +35,7 @@ def test_landing_config_matches_v117_and_centred_camera_mount():
     assert parameters['local_position_topic'] == (
         '/fmu/out/vehicle_local_position_v1')
     assert parameters['camera_position_body_flu_m'] == [0.0, 0.0, 0.0]
-    assert parameters['secondary_pose_topic'] == ''
-    assert parameters['visual_land_handoff_enabled'] is False
+    assert parameters['secondary_pose_topic'] == '/uav/aruco/secondary_pose'
 
 
 def test_down_camera_axes_match_nose_aligned_mounting():
@@ -104,11 +103,20 @@ def test_px4_land_handoff_requires_measured_descent_and_time():
         ready_for_land_handoff(-0.30, float('nan'), 0.15, 2.0, 1.0)
 
 
-def test_shared_landing_profile_keeps_px4_land_handoff_disabled():
+def test_pi_landing_profile_matches_sitl_visual_final_descent():
     config = Path(__file__).resolve().parents[1] / 'config/landing.yaml'
     with config.open(encoding='utf-8') as stream:
         parameters = yaml.safe_load(stream)['aruco_landing_pid']['ros__parameters']
-    assert parameters['px4_land_handoff_enabled'] is False
+    # Controller and adapter still start disabled; no auto enable.
+    assert parameters['enabled'] is False
+    assert parameters['px4_land_handoff_enabled'] is True
+    assert parameters['visual_land_handoff_enabled'] is True
+    assert parameters['visual_land_handoff_range_m'] == 0.40
+    assert parameters['visual_final_descent_timeout_s'] == 30.0
+    assert parameters['secondary_switch_distance_m'] == 0.8
+    assert parameters['maximum_descent_speed_m_s'] == 0.10
+    assert parameters['secondary_maximum_descent_speed_m_s'] == 0.05
+    assert parameters.get('capture_clock_topic', '') == ''
 
 
 def test_pid_is_bounded_and_resettable():
