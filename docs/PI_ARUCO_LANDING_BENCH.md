@@ -14,7 +14,18 @@ sẵn sàng chuyển sang Position/Stabilized và kill switch.
 - Pi ở đúng commit của nhánh đã push (`./uavcup context` trên Pi và máy dev
   cùng commit, cùng `src/px4_msgs`).
 - Target in đúng: ID 0 cạnh đen ngoài 250 mm, ID 1 cạnh 80 mm,
-  `DICT_5X5_50`, phẳng, không bóng loá.
+  `DICT_5X5_50`, phẳng, không bóng loá. File in (vector, mẫu trùng texture
+  SITL), trong `src/px4_uavcup_perception/calibration/aruco_5x5_50/`:
+  - `landing_target_id0_250mm_A3.pdf` — in **A3**;
+  - `landing_target_id1_80mm_A4.pdf` — in A4.
+
+  In ở **100 % / Actual size** (tắt "Fit to page"), đo thước thang 100 mm
+  và cạnh đen ngoài (250 mm, 80 mm; sai ≤ 1 mm). Bố trí như SITL: dán ID 0
+  lên tấm nền trắng mờ ≥ 330 × 330 mm; dán ID 1 lên mặt trên hộp
+  80 × 80 × 50 mm, đặt bên phải ID 0 (khi chữ TOP hướng lên), tâm ID 1 cách
+  tâm ID 0 215 mm (khe hở mép ≈ 50 mm). Hai marker **cùng hướng TOP**; nếu
+  lệch hướng, yaw sẽ nhảy lúc chuyển sang ID 1. Tạo lại bằng
+  `tools/make_landing_target_pdf.py --output-dir <thư mục>`.
 - Đo lại khoảng cách camera → điểm tiếp xúc của gripper. Cấu hình hiện tại
   `camera_to_gripper_vertical_m: 0.15` và camera ở tâm ngang
   (`camera_position_body_flu_m: [0, 0, 0]`). Nếu khác, sửa `landing.yaml`
