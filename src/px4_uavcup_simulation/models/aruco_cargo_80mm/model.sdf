@@ -16,11 +16,11 @@
           <specular>0.05 0.05 0.05 1</specular>
         </material>
       </visual>
-      <!-- OpenCV marker_size_m is the 250 mm black outer square. -->
+      <!-- OpenCV marker_size_m is the 160 mm black outer square. -->
       <visual name="aruco_5x5_50_id_0">
         <pose>0 0 0.0025 0 0 0</pose>
         <geometry>
-          <plane><normal>0 0 1</normal><size>0.25 0.25</size></plane>
+          <plane><normal>0 0 1</normal><size>0.16 0.16</size></plane>
         </geometry>
         <material>
           <ambient>1 1 1 1</ambient>

@@ -122,6 +122,7 @@
   (`aruco.yaml`, `landing.yaml`, Pi launch local-position topic, `pi-*`
   commands); unit tests 149/149 on Pi; camera and PX4 topics checked
   disarmed on the bench (2026-12-11).
+- [ ] Re-run SITL landing with the 160 mm ID 0 marker (NOT RUN).
 - [ ] Hardware bench with props off and first flight per
   `docs/PI_ARUCO_LANDING_BENCH.md` (NOT RUN).
 - [ ] Decide whether the adapter stays paused after disarm (nav_state

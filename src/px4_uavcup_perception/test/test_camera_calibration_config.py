@@ -37,6 +37,6 @@ def test_aruco_runtime_matches_printed_two_marker_target():
 
     assert detector['dictionary'] == 'DICT_5X5_50'
     assert detector['target_marker_id'] == 0
-    assert detector['marker_size_m'] == 0.25
+    assert detector['marker_size_m'] == 0.16
     assert detector['secondary_marker_id'] == 1
     assert detector['secondary_marker_size_m'] == 0.08

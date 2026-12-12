@@ -50,8 +50,8 @@ original measured IMX500 640×480 intrinsic matrix at the original field of
 view, with an ideal pinhole model (`D=0`) because the Gazebo Harmonic Ogre2
 renderer does not implement Brown lens distortion. This does not change the
 real-camera calibration contract. The Gazebo detector launch overrides the
-marker size to `0.25 m`; since 2026-12-11 the real Pi profile uses the same
-two-marker target (ID 0 `0.25 m`, ID 1 `0.08 m`) and the same landing logic.
+marker size to `0.16 m`; since 2026-12-11 the real Pi profile uses the same
+two-marker target (ID 0 `0.16 m`, ID 1 `0.08 m`) and the same landing logic.
 On the Pi, `pi_aruco_vehicle.launch.py` subscribes to the FC's unversioned
 `/fmu/out/vehicle_local_position` (no `_v1` publisher on that FC; fields
 decode with px4_msgs v1.17); SITL uses `_v1`.

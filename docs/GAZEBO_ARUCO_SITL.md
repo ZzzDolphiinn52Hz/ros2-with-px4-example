@@ -10,7 +10,7 @@ Offboard.
 - Host: Ubuntu 22.04, ROS 2 Humble, Gazebo Sim 8 (Harmonic).
 - Vehicle: PX4 X500 with a centred, downward camera.
 - Camera: 640x480, 15 Hz, image-top aligned with the vehicle nose.
-- Markers: `DICT_5X5_50` ID 0, 250 mm on a 330 mm white pad; ID 1,
+- Markers: `DICT_5X5_50` ID 0, 160 mm on a 330 mm white pad; ID 1,
   80 mm on an adjacent static 8×8×5 cm package.
 - Transport: PX4 SITL to Micro XRCE-DDS Agent over UDP port 8888.
 

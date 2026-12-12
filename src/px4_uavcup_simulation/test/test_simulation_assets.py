@@ -70,7 +70,7 @@ def test_marker_geometry_and_texture_are_id_zero():
     assert marker is not None
     size = [float(value) for value in marker.findtext(
         'geometry/plane/size').split()]
-    assert size == [0.25, 0.25]
+    assert size == [0.16, 0.16]
     backing = root.find(".//visual[@name='cargo_white_backing']")
     assert backing is not None
     assert backing.findtext('geometry/box/size') == '0.33 0.33 0.002'
@@ -174,7 +174,7 @@ def test_simulation_launches_override_real_target_size():
         launch_text = (
             PACKAGE_ROOT / 'launch' / launch_name
         ).read_text(encoding='utf-8')
-        assert "'marker_size_m': 0.25" in launch_text
+        assert "'marker_size_m': 0.16" in launch_text
         assert "'secondary_marker_id': 1" in launch_text
         assert "'secondary_marker_size_m': 0.08" in launch_text
     landing_launch = (

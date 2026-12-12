@@ -2,7 +2,7 @@
 """Generate 1:1 vector PDFs of the two-marker landing target.
 
 Matches the SITL model `aruco_cargo_80mm` and the Pi `aruco.yaml`:
-DICT_5X5_50, ID 0 outer black square 250 mm, ID 1 outer black square 80 mm.
+DICT_5X5_50, ID 0 outer black square 160 mm, ID 1 outer black square 80 mm.
 Each marker is drawn module-by-module as vector rectangles, so printing at
 "Actual size / 100 %" gives the exact physical size. A 100 mm scale bar on
 every page lets the operator verify the print with a ruler.
@@ -12,7 +12,7 @@ import argparse
 from pathlib import Path
 
 import cv2
-from reportlab.lib.pagesizes import A3, A4
+from reportlab.lib.pagesizes import A4
 from reportlab.lib.units import mm
 from reportlab.pdfgen import canvas
 
@@ -53,8 +53,9 @@ def draw_scale_and_text(pdf, page_w, lines):
     pdf.drawString(x0, y0 - 4 * mm, '0')
     pdf.drawString(x0 + 96 * mm, y0 - 4 * mm, '100 mm')
     pdf.setFont('Helvetica', 9)
+    # Above the scale bar, so long lines also fit on A4.
     for index, text in enumerate(lines):
-        pdf.drawString(x0 + 110 * mm, y0 + (len(lines) - 1 - index) * 4.5 * mm,
+        pdf.drawString(x0, y0 + 8 * mm + (len(lines) - 1 - index) * 4.5 * mm,
                        text)
 
 
@@ -77,11 +78,11 @@ def main():
     args.output_dir.mkdir(parents=True, exist_ok=True)
     common = 'Print at 100 % / Actual size. Check the scale bar = 100 mm.'
 
-    id0 = args.output_dir / 'landing_target_id0_250mm_A3.pdf'
-    pdf = canvas.Canvas(str(id0), pagesize=A3)
-    pdf.setTitle('ArUco DICT_5X5_50 ID 0, 250 mm')
-    page(pdf, A3, 0, 250, [
-        'ArUco DICT_5X5_50  ID 0  outer black square 250 x 250 mm (A3).',
+    id0 = args.output_dir / 'landing_target_id0_160mm_A4.pdf'
+    pdf = canvas.Canvas(str(id0), pagesize=A4)
+    pdf.setTitle('ArUco DICT_5X5_50 ID 0, 160 mm')
+    page(pdf, A4, 0, 160, [
+        'ArUco DICT_5X5_50  ID 0  outer black square 160 x 160 mm (A4).',
         common,
         'Mount flat on a white matte board >= 330 x 330 mm (as in SITL).'])
     pdf.save()

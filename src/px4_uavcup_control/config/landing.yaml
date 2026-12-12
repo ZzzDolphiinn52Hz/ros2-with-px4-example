@@ -2,7 +2,7 @@ aruco_landing_pid:
   ros__parameters:
     enabled: false
     target_pose_topic: /uav/aruco/target_pose
-    # Two-marker target (same as SITL): ID 0 250 mm, ID 1 80 mm. Switch to
+    # Two-marker target (same as SITL): ID 0 160 mm, ID 1 80 mm. Switch to
     # ID 1 below 0.8 m camera range to ID 0.
     secondary_pose_topic: /uav/aruco/secondary_pose
     secondary_switch_distance_m: 0.8

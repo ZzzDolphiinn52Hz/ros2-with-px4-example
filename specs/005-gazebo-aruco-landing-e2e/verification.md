@@ -1,5 +1,16 @@
 # Verification: Gazebo ArUco Landing End-to-End
 
+## Large marker changed to 160 mm — 2026-12-12
+
+- ID 0 0.25 m -> 0.16 m in `aruco.yaml`, both SITL launch overrides, the
+  SITL model plane (330 mm white pad unchanged) and the print PDF (now A4).
+  ID 1 (80 mm), its 215 mm centre offset and controller gates are unchanged.
+- Dev machine pytest: perception 45, control 73, bridge 31, simulation 15
+  passed. Rendered PDFs detect as ID 0 at 159.9 mm and ID 1 at 79.8 mm.
+- SITL landing with the 160 mm marker: NOT RUN.
+- Real-camera detection of the 160 mm print: NOT RUN.
+- Pi sync: NOT RUN.
+
 ## Pi profile ported to SITL logic — 2026-12-11
 
 Commits `6ebf9e64`, `ec38b64e` on `feature/sitl-aruco-1280x960`, pushed;

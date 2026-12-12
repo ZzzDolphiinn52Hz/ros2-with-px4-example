@@ -53,7 +53,7 @@ def generate_launch_description() -> LaunchDescription:
                 'camera_frame_id': 'down_camera_optical_frame',
                 # Gazebo carries the same two-marker target as the real Pi
                 # profile (aruco.yaml); kept explicit here for SITL.
-                'marker_size_m': 0.25,
+                'marker_size_m': 0.16,
                 'secondary_marker_id': 1,
                 'secondary_marker_size_m': 0.08,
                 'publish_debug_topics': True,

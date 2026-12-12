@@ -7,7 +7,7 @@
 ## Goal
 
 SITL adds an 8×8×5 cm package carrying an 80 mm ID 1 marker beside the
-250 mm ID 0 pad. Each marker is pose-estimated with its own physical size.
+160 mm ID 0 pad. Each marker is pose-estimated with its own physical size.
 The landing PID starts on ID 0 and switches once to ID 1 at ID 0 camera range
 ≤0.8 m after three recent ID 1 frames. Missing ID 1 holds zero motion and
 reaches marker timeout. The real Pi profile remains single-marker.
@@ -41,7 +41,7 @@ adapter then take over only after each explicit service gate is invoked.
   the existing field of view and publishes matching CameraInfo. Pi retains its
   calibrated profile.
 
-- A free-flight world starts the X500 on the ground away from the 250 mm ID 0
+- A free-flight world starts the X500 on the ground away from the 160 mm ID 0
   target and contains no invisible detector stand.
 - QGroundControl can connect to PX4 SITL and remains the only documented path
   for arm, takeoff and manual approach to the target.
@@ -78,7 +78,7 @@ adapter then take over only after each explicit service gate is invoked.
 
 - The simulation consumes only recent ArUco captures relative to the Gazebo
   world clock. The camera bridge keeps one pending frame. The flight adapter's
-  altitude behavior on abort and the 250 mm detection range are separate work.
+  altitude behavior on abort and the 160 mm detection range are separate work.
 
 - No command or launch file automatically arms, enables PID/adapter, or
   requests Offboard.

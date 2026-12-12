@@ -1,9 +1,12 @@
 # Quy trình bench và bay thử ArUco landing trên Raspberry Pi
 
 Profile Pi dùng cùng logic với SITL (5/5 lượt SITL thành công ngày
-2026-12-06): target hai marker (ID 0 250 mm, ID 1 80 mm), chuyển sang ID 1 ở
+2026-12-06): target hai marker (ID 0 160 mm, ID 1 80 mm), chuyển sang ID 1 ở
 0,8 m, chốt XY/yaw ở 0,40 m khoảng cách camera, hạ Z bằng PID tới khi chạm
 đất, gửi PX4 Land, rồi disarm khi PX4 báo `landed=true`.
+
+Các lượt SITL đó dùng ID 0 cạnh 250 mm. ID 0 đã đổi thành 160 mm ngày
+2026-12-12 và SITL **chưa chạy lại** với cỡ mới.
 
 **Đây chưa phải phê duyệt bay.** Unit test và SITL đạt không chứng minh phần
 cứng an toàn. Mọi bước dưới đây do người vận hành tự chạy. Người cầm RC luôn
@@ -13,17 +16,17 @@ sẵn sàng chuyển sang Position/Stabilized và kill switch.
 
 - Pi ở đúng commit của nhánh đã push (`./uavcup context` trên Pi và máy dev
   cùng commit, cùng `src/px4_msgs`).
-- Target in đúng: ID 0 cạnh đen ngoài 250 mm, ID 1 cạnh 80 mm,
+- Target in đúng: ID 0 cạnh đen ngoài 160 mm, ID 1 cạnh 80 mm,
   `DICT_5X5_50`, phẳng, không bóng loá. File in (vector, mẫu trùng texture
   SITL), trong `src/px4_uavcup_perception/calibration/aruco_5x5_50/`:
-  - `landing_target_id0_250mm_A3.pdf` — in **A3**;
+  - `landing_target_id0_160mm_A4.pdf` — in A4;
   - `landing_target_id1_80mm_A4.pdf` — in A4.
 
   In ở **100 % / Actual size** (tắt "Fit to page"), đo thước thang 100 mm
-  và cạnh đen ngoài (250 mm, 80 mm; sai ≤ 1 mm). Bố trí như SITL: dán ID 0
+  và cạnh đen ngoài (160 mm, 80 mm; sai ≤ 1 mm). Bố trí như SITL: dán ID 0
   lên tấm nền trắng mờ ≥ 330 × 330 mm; dán ID 1 lên mặt trên hộp
   80 × 80 × 50 mm, đặt bên phải ID 0 (khi chữ TOP hướng lên), tâm ID 1 cách
-  tâm ID 0 215 mm (khe hở mép ≈ 50 mm). Hai marker **cùng hướng TOP**; nếu
+  tâm ID 0 215 mm (khe hở mép ≈ 95 mm). Hai marker **cùng hướng TOP**; nếu
   lệch hướng, yaw sẽ nhảy lúc chuyển sang ID 1. Tạo lại bằng
   `tools/make_landing_target_pdf.py --output-dir <thư mục>`.
 - Đo lại khoảng cách camera → điểm tiếp xúc của gripper. Cấu hình hiện tại

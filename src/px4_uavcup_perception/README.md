@@ -47,12 +47,12 @@ Các profile test không khởi động PID, PX4 bridge hoặc topic `/fmu/in/*`
 IMX500 hiện dùng 640x480 với calibration trong `aruco.yaml`. Detector giữ ảnh
 gốc để calibration còn đúng; phép biến đổi camera-to-body nằm trong package
 control. Nếu đổi sensor, mode ảnh hoặc gá camera thì phải calibrate lại.
-Marker mục tiêu hiện dùng `DICT_5X5_50`, ID~0, với cạnh đen ngoài 80 mm
-(`marker_size_m: 0.08`). Khi in phải chọn Actual size/100% và đo lại hai cạnh
+Marker mục tiêu hiện dùng `DICT_5X5_50`, ID~0 cạnh đen ngoài 160 mm
+(`marker_size_m: 0.16`) và ID~1 cạnh 80 mm. Khi in phải chọn Actual size/100% và đo lại hai cạnh
 bằng thước trước khi thu pose.
 
-Trong Gazebo, ID 0 có cạnh 250 mm và ID 1 trên kiện nhỏ có cạnh 80 mm.
-Detector dùng kích thước riêng cho từng ID; profile Pi chỉ xuất ID 0.
+Gazebo và profile Pi dùng cùng target: ID 0 cạnh 160 mm, ID 1 trên kiện nhỏ
+cạnh 80 mm. Detector dùng kích thước riêng cho từng ID.
 
 Chạy GUI calibration IMX500 sau khi camera host server đã hoạt động:
 

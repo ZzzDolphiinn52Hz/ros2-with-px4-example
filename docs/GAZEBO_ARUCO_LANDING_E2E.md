@@ -34,7 +34,7 @@ cd ~/ros2_ws
 ```
 
 World `aruco_landing` không có giá đỡ vô hình. X500 xuất phát trên pad màu xanh
-tại `x=-1 m`; marker `DICT_5X5_50`, ID 0, cạnh 250 mm nằm trên tấm đích tại
+tại `x=-1 m`; marker `DICT_5X5_50`, ID 0, cạnh 160 mm nằm trên tấm đích tại
 `x=+1 m`. UAV phải được cất cánh và đưa từ pad đến vùng marker như ngoài thực
 tế.
 

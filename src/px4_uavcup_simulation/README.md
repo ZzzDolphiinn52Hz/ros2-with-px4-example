@@ -18,7 +18,7 @@ measured intrinsics
 published through CameraInfo.
 
 The phase-2 `aruco_detector.sdf` world places a disarmed X500 on an invisible
-collision stand above a `DICT_5X5_50`, ID 0, 250 mm marker. The stand prevents
+collision stand above a `DICT_5X5_50`, ID 0, 160 mm marker. The stand prevents
 the vehicle from falling without introducing an automatic arm path.
 
 The next-stage `aruco_landing.sdf` world removes that stand, starts the X500 on
