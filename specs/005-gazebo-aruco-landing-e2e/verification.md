@@ -9,7 +9,9 @@
   passed. Rendered PDFs detect as ID 0 at 159.9 mm and ID 1 at 79.8 mm.
 - SITL landing with the 160 mm marker: NOT RUN.
 - Real-camera detection of the 160 mm print: NOT RUN.
-- Pi sync: NOT RUN.
+- Pi sync: `1ee47a04` fast-forwarded on a clean tree, `src/px4_msgs`
+  `86d8239e` on both; installed `aruco.yaml` reads 0.16 / 0.08;
+  `./uavcup unit-test` on the Pi: 149 tests, 0 failures.
 
 ## Pi profile ported to SITL logic — 2026-12-11
 

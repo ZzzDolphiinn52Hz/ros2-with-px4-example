@@ -4,7 +4,7 @@
 
 ID 0 is now 160 mm (ID 1 stays 80 mm, centre offset stays 215 mm) in Pi,
 SITL and print files. SITL has not been re-run with this size; the 5/5
-results below used 250 mm. Pi sync: NOT RUN. A drone crash was reported on
+results below used 250 mm. Pi synced to `1ee47a04`, 149/149 tests. A drone crash was reported on
 2026-12-12; cause unknown until the FC ULog is analysed.
 
 Pi profile now runs the SITL two-marker visual final descent (ID 0 250 mm,
