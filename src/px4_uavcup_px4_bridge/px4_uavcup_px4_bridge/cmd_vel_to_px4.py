@@ -88,6 +88,13 @@ def ros_yaw_rate_to_ned(yaw_rate_enu: float) -> float:
     return -yaw_rate_enu
 
 
+PX4_FORCE_ARM_DISARM_MAGIC = 21196.0
+
+
+def force_disarm_allowed(profile_allows: bool, enabled: bool) -> bool:
+    return bool(profile_allows and enabled)
+
+
 def land_request_allowed(enabled: bool, latched: bool, armed: bool,
                          nav_state: int, position_valid: bool) -> bool:
     """Gate PX4 Land on a currently controlled, armed Offboard descent."""
@@ -217,6 +224,8 @@ class CmdVelToPx4(Node):
         self.declare_parameter('max_xy_accel_m_s2', 0.3)
         self.declare_parameter('max_yaw_accel_rad_s2', 0.5)
         self.declare_parameter('allow_vertical_cmd_vel', False)
+        # Simulation only: PX4 does not report landed on a moving deck.
+        self.declare_parameter('allow_force_disarm', False)
         self.declare_parameter('minimum_target_altitude_m', 0.20)
         self.declare_parameter('maximum_target_altitude_m', 3.0)
         self.declare_parameter('max_vertical_speed_m_s', 0.20)
@@ -236,6 +245,8 @@ class CmdVelToPx4(Node):
             self.get_parameter('max_xy_accel_m_s2').value)
         self._max_yaw_accel = float(
             self.get_parameter('max_yaw_accel_rad_s2').value)
+        self._allow_force_disarm = bool(
+            self.get_parameter('allow_force_disarm').value)
         self._allow_vertical = bool(
             self.get_parameter('allow_vertical_cmd_vel').value)
         self._minimum_altitude = float(
@@ -348,6 +359,8 @@ class CmdVelToPx4(Node):
             Trigger, '~/release_xy_yaw', self._on_release_xy_yaw)
         self.create_service(
             Trigger, '~/request_disarm', self._on_request_disarm)
+        self.create_service(
+            Trigger, '~/request_force_disarm', self._on_request_force_disarm)
 
         period = 1.0 / self._publish_rate_hz
         self.create_timer(period, self._publish)
@@ -688,6 +701,25 @@ class CmdVelToPx4(Node):
             VehicleCommand.VEHICLE_CMD_COMPONENT_ARM_DISARM, 0.0, 0.0)
         response.success = True
         response.message = 'disarm request published after landed confirmation'
+        self.get_logger().warning(response.message)
+        return response
+
+    def _on_request_force_disarm(
+        self,
+        request: Trigger.Request,
+        response: Trigger.Response,
+    ) -> Trigger.Response:
+        """Disarm without PX4 landed=true; off unless a SITL profile allows."""
+        del request
+        if not force_disarm_allowed(self._allow_force_disarm, self._enabled):
+            response.success = False
+            response.message = 'force disarm is not allowed in this profile'
+            return response
+        self._publish_vehicle_command(
+            VehicleCommand.VEHICLE_CMD_COMPONENT_ARM_DISARM, 0.0,
+            PX4_FORCE_ARM_DISARM_MAGIC)
+        response.success = True
+        response.message = 'force disarm published (simulation profile)'
         self.get_logger().warning(response.message)
         return response
 

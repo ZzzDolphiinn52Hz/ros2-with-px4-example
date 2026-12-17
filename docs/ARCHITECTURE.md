@@ -60,6 +60,19 @@ shared Raspberry Pi configuration remains on ID 0 alone.
 SITL tracks ID 1 visually through near-contact range, then latches XY/yaw
 and requests PX4 Land. It does not enter the PID blind-descent phase.
 
+### Moving-UGV landing (SITL only, feature 006)
+
+```text
+simulated down camera -> aruco_detector_node -> target_pose / secondary_pose
+  -> aruco_follow (disabled): CV KF or CTRV EKF -> predict -> follow -> land
+  -> /aruco_land/cmd_vel -> cmd_vel_to_px4 (disabled) -> PX4
+platform_driver -> drives the UGV; publishes ground truth for scoring only
+```
+
+The estimator and landing sequence are pure Python modules
+(`landing/target_estimator.py`, `landing/follow.py`). Experiment scripts live in
+`tools/sitl_experiments/`, outside every ROS package.
+
 ### Relative obstacle guidance
 
 ```text
@@ -86,6 +99,7 @@ does not command PX4 directly.
 | `pi_vehicle.launch.py` | complete vehicle stack | present, disabled |
 | `sim_aruco_detector.launch.py` | simulated detector only | none |
 | `sim_aruco_landing.launch.py` | simulated camera + production detector/PID/bridge | present, PID and bridge disabled |
+| `sim_aruco_moving.launch.py` | moving UGV + detector/follower/bridge | present, follower and bridge disabled |
 
 ## Environment and Artifacts
 

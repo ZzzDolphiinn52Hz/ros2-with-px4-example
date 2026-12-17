@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<sdf version="1.9">
+  <model name="aruco_moving_platform">
+    <link name="deck_link">
+      <gravity>false</gravity>
+      <inertial>
+        <pose>0 0 0.2 0 0 0</pose>
+        <mass>60</mass>
+        <inertia><ixx>8</ixx><iyy>8</iyy><izz>14</izz></inertia>
+      </inertial>
+      <collision name="deck_collision">
+        <pose>0 0 0.275 0 0 0</pose>
+        <geometry><box><size>1.2 1.0 0.05</size></box></geometry>
+        <surface><friction><ode><mu>1.5</mu><mu2>1.5</mu2></ode></friction></surface>
+      </collision>
+      <collision name="small_package_collision">
+        <pose>0 0 0.325 0 0 0</pose>
+        <geometry><box><size>0.08 0.08 0.05</size></box></geometry>
+      </collision>
+      <visual name="landing_deck"><pose>0 0 0.2875 0 0 0</pose><geometry><box><size>1.2 1.0 0.025</size></box></geometry><material><ambient>0.14 0.16 0.2 1</ambient><diffuse>0.14 0.16 0.2 1</diffuse><specular>0.05 0.05 0.05 1</specular></material></visual>
+      <visual name="chassis_upper"><pose>0 0 0.215 0 0 0</pose><geometry><box><size>1.14 0.86 0.12</size></box></geometry><material><ambient>0.85 0.36 0.05 1</ambient><diffuse>0.85 0.36 0.05 1</diffuse><specular>0.05 0.05 0.05 1</specular></material></visual>
+      <visual name="chassis_lower"><pose>0 0 0.12 0 0 0</pose><geometry><box><size>0.92 0.78 0.08</size></box></geometry><material><ambient>0.05 0.05 0.06 1</ambient><diffuse>0.05 0.05 0.06 1</diffuse><specular>0.05 0.05 0.05 1</specular></material></visual>
+      <visual name="tyre_rear_right"><pose>-0.4 -0.545 0.14 1.5707963 0 0</pose><geometry><cylinder><radius>0.14</radius><length>0.13</length></cylinder></geometry><material><ambient>0.025 0.025 0.025 1</ambient><diffuse>0.025 0.025 0.025 1</diffuse><specular>0.05 0.05 0.05 1</specular></material></visual>
+      <visual name="rim_rear_right"><pose>-0.4 -0.6120000000000001 0.14 1.5707963 0 0</pose><geometry><cylinder><radius>0.078</radius><length>0.008</length></cylinder></geometry><material><ambient>0.62 0.64 0.66 1</ambient><diffuse>0.62 0.64 0.66 1</diffuse><specular>0.05 0.05 0.05 1</specular></material></visual>
+      <visual name="hub_rear_right"><pose>-0.4 -0.619 0.14 1.5707963 0 0</pose><geometry><cylinder><radius>0.028</radius><length>0.012</length></cylinder></geometry><material><ambient>0.05 0.05 0.06 1</ambient><diffuse>0.05 0.05 0.06 1</diffuse><specular>0.05 0.05 0.05 1</specular></material></visual>
+      <visual name="fender_rear_right"><pose>-0.4 -0.545 0.291 0 0 0</pose><geometry><box><size>0.34 0.15 0.016</size></box></geometry><material><ambient>0.05 0.05 0.06 1</ambient><diffuse>0.05 0.05 0.06 1</diffuse><specular>0.05 0.05 0.05 1</specular></material></visual>
+      <visual name="tyre_rear_left"><pose>-0.4 0.545 0.14 1.5707963 0 0</pose><geometry><cylinder><radius>0.14</radius><length>0.13</length></cylinder></geometry><material><ambient>0.025 0.025 0.025 1</ambient><diffuse>0.025 0.025 0.025 1</diffuse><specular>0.05 0.05 0.05 1</specular></material></visual>
+      <visual name="rim_rear_left"><pose>-0.4 0.6120000000000001 0.14 1.5707963 0 0</pose><geometry><cylinder><radius>0.078</radius><length>0.008</length></cylinder></geometry><material><ambient>0.62 0.64 0.66 1</ambient><diffuse>0.62 0.64 0.66 1</diffuse><specular>0.05 0.05 0.05 1</specular></material></visual>
+      <visual name="hub_rear_left"><pose>-0.4 0.619 0.14 1.5707963 0 0</pose><geometry><cylinder><radius>0.028</radius><length>0.012</length></cylinder></geometry><material><ambient>0.05 0.05 0.06 1</ambient><diffuse>0.05 0.05 0.06 1</diffuse><specular>0.05 0.05 0.05 1</specular></material></visual>
+      <visual name="fender_rear_left"><pose>-0.4 0.545 0.291 0 0 0</pose><geometry><box><size>0.34 0.15 0.016</size></box></geometry><material><ambient>0.05 0.05 0.06 1</ambient><diffuse>0.05 0.05 0.06 1</diffuse><specular>0.05 0.05 0.05 1</specular></material></visual>
+      <visual name="tyre_front_right"><pose>0.4 -0.545 0.14 1.5707963 0 0</pose><geometry><cylinder><radius>0.14</radius><length>0.13</length></cylinder></geometry><material><ambient>0.025 0.025 0.025 1</ambient><diffuse>0.025 0.025 0.025 1</diffuse><specular>0.05 0.05 0.05 1</specular></material></visual>
+      <visual name="rim_front_right"><pose>0.4 -0.6120000000000001 0.14 1.5707963 0 0</pose><geometry><cylinder><radius>0.078</radius><length>0.008</length></cylinder></geometry><material><ambient>0.62 0.64 0.66 1</ambient><diffuse>0.62 0.64 0.66 1</diffuse><specular>0.05 0.05 0.05 1</specular></material></visual>
+      <visual name="hub_front_right"><pose>0.4 -0.619 0.14 1.5707963 0 0</pose><geometry><cylinder><radius>0.028</radius><length>0.012</length></cylinder></geometry><material><ambient>0.05 0.05 0.06 1</ambient><diffuse>0.05 0.05 0.06 1</diffuse><specular>0.05 0.05 0.05 1</specular></material></visual>
+      <visual name="fender_front_right"><pose>0.4 -0.545 0.291 0 0 0</pose><geometry><box><size>0.34 0.15 0.016</size></box></geometry><material><ambient>0.05 0.05 0.06 1</ambient><diffuse>0.05 0.05 0.06 1</diffuse><specular>0.05 0.05 0.05 1</specular></material></visual>
+      <visual name="tyre_front_left"><pose>0.4 0.545 0.14 1.5707963 0 0</pose><geometry><cylinder><radius>0.14</radius><length>0.13</length></cylinder></geometry><material><ambient>0.025 0.025 0.025 1</ambient><diffuse>0.025 0.025 0.025 1</diffuse><specular>0.05 0.05 0.05 1</specular></material></visual>
+      <visual name="rim_front_left"><pose>0.4 0.6120000000000001 0.14 1.5707963 0 0</pose><geometry><cylinder><radius>0.078</radius><length>0.008</length></cylinder></geometry><material><ambient>0.62 0.64 0.66 1</ambient><diffuse>0.62 0.64 0.66 1</diffuse><specular>0.05 0.05 0.05 1</specular></material></visual>
+      <visual name="hub_front_left"><pose>0.4 0.619 0.14 1.5707963 0 0</pose><geometry><cylinder><radius>0.028</radius><length>0.012</length></cylinder></geometry><material><ambient>0.05 0.05 0.06 1</ambient><diffuse>0.05 0.05 0.06 1</diffuse><specular>0.05 0.05 0.05 1</specular></material></visual>
+      <visual name="fender_front_left"><pose>0.4 0.545 0.291 0 0 0</pose><geometry><box><size>0.34 0.15 0.016</size></box></geometry><material><ambient>0.05 0.05 0.06 1</ambient><diffuse>0.05 0.05 0.06 1</diffuse><specular>0.05 0.05 0.05 1</specular></material></visual>
+      <visual name="side_stripe_right"><pose>0 -0.438 0.215 0 0 0</pose><geometry><box><size>0.44 0.006 0.035</size></box></geometry><material><ambient>0.95 0.95 0.95 1</ambient><diffuse>0.95 0.95 0.95 1</diffuse><specular>0.05 0.05 0.05 1</specular></material></visual>
+      <visual name="side_stripe_left"><pose>0 0.438 0.215 0 0 0</pose><geometry><box><size>0.44 0.006 0.035</size></box></geometry><material><ambient>0.95 0.95 0.95 1</ambient><diffuse>0.95 0.95 0.95 1</diffuse><specular>0.05 0.05 0.05 1</specular></material></visual>
+      <visual name="front_bumper"><pose>0.645 0 0.13 0 0 0</pose><geometry><box><size>0.05 0.9 0.07</size></box></geometry><material><ambient>0.05 0.05 0.06 1</ambient><diffuse>0.05 0.05 0.06 1</diffuse><specular>0.05 0.05 0.05 1</specular></material></visual>
+      <visual name="rear_bumper"><pose>-0.625 0 0.13 0 0 0</pose><geometry><box><size>0.04 0.9 0.07</size></box></geometry><material><ambient>0.05 0.05 0.06 1</ambient><diffuse>0.05 0.05 0.06 1</diffuse><specular>0.05 0.05 0.05 1</specular></material></visual>
+      <visual name="headlight_right"><pose>0.572 -0.3 0.235 0 0 0</pose><geometry><box><size>0.012 0.12 0.045</size></box></geometry><material><ambient>1.0 0.96 0.75 1</ambient><diffuse>1.0 0.96 0.75 1</diffuse><emissive>0.7 0.6719999999999999 0.5249999999999999 1</emissive></material></visual>
+      <visual name="taillight_right"><pose>-0.572 -0.3 0.235 0 0 0</pose><geometry><box><size>0.012 0.12 0.035</size></box></geometry><material><ambient>0.9 0.05 0.03 1</ambient><diffuse>0.9 0.05 0.03 1</diffuse><emissive>0.63 0.034999999999999996 0.020999999999999998 1</emissive></material></visual>
+      <visual name="headlight_left"><pose>0.572 0.3 0.235 0 0 0</pose><geometry><box><size>0.012 0.12 0.045</size></box></geometry><material><ambient>1.0 0.96 0.75 1</ambient><diffuse>1.0 0.96 0.75 1</diffuse><emissive>0.7 0.6719999999999999 0.5249999999999999 1</emissive></material></visual>
+      <visual name="taillight_left"><pose>-0.572 0.3 0.235 0 0 0</pose><geometry><box><size>0.012 0.12 0.035</size></box></geometry><material><ambient>0.9 0.05 0.03 1</ambient><diffuse>0.9 0.05 0.03 1</diffuse><emissive>0.63 0.034999999999999996 0.020999999999999998 1</emissive></material></visual>
+      <visual name="lidar_bracket"><pose>0.66 0 0.19 0 0 0</pose><geometry><box><size>0.14 0.14 0.02</size></box></geometry><material><ambient>0.62 0.64 0.66 1</ambient><diffuse>0.62 0.64 0.66 1</diffuse><specular>0.05 0.05 0.05 1</specular></material></visual>
+      <visual name="lidar_base"><pose>0.675 0 0.222 0 0 0</pose><geometry><cylinder><radius>0.062</radius><length>0.045</length></cylinder></geometry><material><ambient>0.05 0.05 0.06 1</ambient><diffuse>0.05 0.05 0.06 1</diffuse><specular>0.05 0.05 0.05 1</specular></material></visual>
+      <visual name="lidar_window"><pose>0.675 0 0.258 0 0 0</pose><geometry><cylinder><radius>0.058</radius><length>0.028</length></cylinder></geometry><material><ambient>0.1 0.3 0.55 1</ambient><diffuse>0.1 0.3 0.55 1</diffuse><specular>0.05 0.05 0.05 1</specular></material></visual>
+      <visual name="lidar_cap"><pose>0.675 0 0.281 0 0 0</pose><geometry><cylinder><radius>0.062</radius><length>0.018</length></cylinder></geometry><material><ambient>0.05 0.05 0.06 1</ambient><diffuse>0.05 0.05 0.06 1</diffuse><specular>0.05 0.05 0.05 1</specular></material></visual>
+      <visual name="antenna_mast"><pose>-0.56 0.46 0.43 0 0 0</pose><geometry><cylinder><radius>0.007</radius><length>0.26</length></cylinder></geometry><material><ambient>0.05 0.05 0.06 1</ambient><diffuse>0.05 0.05 0.06 1</diffuse><specular>0.05 0.05 0.05 1</specular></material></visual>
+      <visual name="antenna_tip"><pose>-0.56 0.46 0.565 0 0 0</pose><geometry><cylinder><radius>0.016</radius><length>0.02</length></cylinder></geometry><material><ambient>0.85 0.36 0.05 1</ambient><diffuse>0.85 0.36 0.05 1</diffuse><specular>0.05 0.05 0.05 1</specular></material></visual>
+      <visual name="estop_base"><pose>-0.53 -0.42 0.312 0 0 0</pose><geometry><cylinder><radius>0.035</radius><length>0.024</length></cylinder></geometry><material><ambient>0.95 0.8 0.05 1</ambient><diffuse>0.95 0.8 0.05 1</diffuse><specular>0.05 0.05 0.05 1</specular></material></visual>
+      <visual name="estop_button"><pose>-0.53 -0.42 0.33 0 0 0</pose><geometry><cylinder><radius>0.022</radius><length>0.014</length></cylinder></geometry><material><ambient>0.8 0.03 0.03 1</ambient><diffuse>0.8 0.03 0.03 1</diffuse><specular>0.05 0.05 0.05 1</specular></material></visual>
+      <visual name="zone_front"><pose>0.36 0.10 0.3005 0 0 0</pose><geometry><box><size>0.02 0.74 0.001</size></box></geometry><material><ambient>0.95 0.72 0.05 1</ambient><diffuse>0.95 0.72 0.05 1</diffuse><specular>0.05 0.05 0.05 1</specular></material></visual>
+      <visual name="zone_rear"><pose>-0.36 0.10 0.3005 0 0 0</pose><geometry><box><size>0.02 0.74 0.001</size></box></geometry><material><ambient>0.95 0.72 0.05 1</ambient><diffuse>0.95 0.72 0.05 1</diffuse><specular>0.05 0.05 0.05 1</specular></material></visual>
+      <visual name="zone_left"><pose>0 0.46 0.3005 0 0 0</pose><geometry><box><size>0.74 0.02 0.001</size></box></geometry><material><ambient>0.95 0.72 0.05 1</ambient><diffuse>0.95 0.72 0.05 1</diffuse><specular>0.05 0.05 0.05 1</specular></material></visual>
+      <visual name="zone_right"><pose>0 -0.26 0.3005 0 0 0</pose><geometry><box><size>0.74 0.02 0.001</size></box></geometry><material><ambient>0.95 0.72 0.05 1</ambient><diffuse>0.95 0.72 0.05 1</diffuse><specular>0.05 0.05 0.05 1</specular></material></visual>
+      <visual name="arrow_a"><pose>0.485 0.045 0.3005 0 0 -0.7853982</pose><geometry><box><size>0.13 0.025 0.001</size></box></geometry><material><ambient>0.95 0.72 0.05 1</ambient><diffuse>0.95 0.72 0.05 1</diffuse><specular>0.05 0.05 0.05 1</specular></material></visual>
+      <visual name="arrow_b"><pose>0.485 -0.045 0.3005 0 0 0.7853982</pose><geometry><box><size>0.13 0.025 0.001</size></box></geometry><material><ambient>0.95 0.72 0.05 1</ambient><diffuse>0.95 0.72 0.05 1</diffuse><specular>0.05 0.05 0.05 1</specular></material></visual>
+      <visual name="cargo_white_backing"><pose>0 0.215 0.301 0 0 0</pose><geometry><box><size>0.33 0.33 0.002</size></box></geometry><material><ambient>1 1 1 1</ambient><diffuse>1 1 1 1</diffuse><specular>0.05 0.05 0.05 1</specular></material></visual>
+      <visual name="aruco_5x5_50_id_0">
+        <pose>0 0.215 0.3025 0 0 -1.5707963</pose>
+        <geometry><plane><normal>0 0 1</normal><size>0.25 0.25</size></plane></geometry>
+        <material>
+          <ambient>1 1 1 1</ambient><diffuse>1 1 1 1</diffuse><specular>0 0 0 1</specular>
+          <pbr><metal>
+            <albedo_map>model://aruco_cargo_80mm/materials/textures/aruco_5x5_50_id_0.png</albedo_map>
+            <roughness>1.0</roughness><metalness>0.0</metalness>
+          </metal></pbr>
+        </material>
+      </visual>
+      <visual name="small_package_body"><pose>0 0 0.325 0 0 0</pose><geometry><box><size>0.08 0.08 0.05</size></box></geometry><material><ambient>1 1 1 1</ambient><diffuse>1 1 1 1</diffuse><specular>0.05 0.05 0.05 1</specular></material></visual>
+      <visual name="aruco_5x5_50_id_1">
+        <pose>0 0 0.351 0 0 -1.5707963</pose>
+        <geometry><plane><normal>0 0 1</normal><size>0.08 0.08</size></plane></geometry>
+        <material>
+          <ambient>1 1 1 1</ambient><diffuse>1 1 1 1</diffuse><specular>0 0 0 1</specular>
+          <pbr><metal>
+            <albedo_map>model://aruco_cargo_80mm/materials/textures/aruco_5x5_50_id_1.png</albedo_map>
+            <roughness>1.0</roughness><metalness>0.0</metalness>
+          </metal></pbr>
+        </material>
+      </visual>
+      <!-- Recording camera riding behind and beside the deck (not used for control). -->
+      <sensor name="deck_video" type="camera">
+        <pose>-2.8 -2.2 1.7 0 0.11 0.67</pose>
+        <topic>/video/deck_camera</topic>
+        <camera>
+          <horizontal_fov>1.2</horizontal_fov>
+          <image><width>960</width><height>720</height><format>R8G8B8</format></image>
+          <clip><near>0.1</near><far>60</far></clip>
+        </camera>
+        <always_on>true</always_on>
+        <update_rate>15</update_rate>
+      </sensor>
+    </link>
+    <plugin filename="gz-sim-velocity-control-system" name="gz::sim::systems::VelocityControl"/>
+  </model>
+</sdf>

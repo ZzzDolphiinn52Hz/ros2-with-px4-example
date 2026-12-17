@@ -35,6 +35,8 @@ setup(
             'px4_uavcup_control.obstacle.advisory_velocity_gate:main',
             'aruco_landing_pid_node = '
             'px4_uavcup_control.landing.aruco_pid_node:main',
+            'aruco_follow_node = '
+            'px4_uavcup_control.landing.aruco_follow_node:main',
         ],
     },
 )

@@ -63,3 +63,12 @@ Test ZipDepth shadow không cần FC:
 ```bash
 ros2 launch px4_uavcup_control pi_zipdepth_shadow.launch.py
 ```
+
+## Bám và hạ trên mục tiêu di động (chỉ SITL)
+
+`aruco_follow` (`config/follow.yaml`) ước lượng vị trí và vận tốc mục tiêu bằng
+KF vận tốc không đổi (`cv`), EKF rẽ (`ctrv`) hoặc không lọc (`none`), bám theo
+và hạ xuống UGV đang chạy. Node khởi động disabled, không arm, không xin
+Offboard; không chạy cùng `aruco_landing_pid` vì dùng chung `cmd_vel`. Profile
+phần cứng chưa có (cần đồng bộ thời gian và kiểm thử bench). Xem
+`docs/GAZEBO_MOVING_UGV_LANDING.md`.

@@ -141,6 +141,27 @@ produce a signed yaw error. The landing controller sends bounded body-FLU
 marker handling remains in force. The bridge clamps yaw rate again and holds
 the current yaw after latch.
 
+## Moving-UGV Follower (SITL profile, feature 006)
+
+`aruco_follow` starts disabled and never arms or requests a PX4 mode. Its
+`cmd_vel` shares `/aruco_land/cmd_vel`; do not run it together with
+`aruco_landing_pid`.
+
+| Interface | Type | Contract |
+|---|---|---|
+| `/aruco_follow/enable` | `std_srvs/SetBool` | Prepare/disable; enabling stays `idle` |
+| `/aruco_follow/start_following` | `std_srvs/Trigger` | Requires enable; starts `search` |
+| `/aruco_follow/start_landing` | `std_srvs/Trigger` | Requires `tracking`; starts the moving-deck descent |
+| `/aruco_follow/abort` | `std_srvs/Trigger` | Back to `idle`, publishes zero velocity |
+| `/uav/aruco/follow_state` | `std_msgs/String` | `idle`, `search`, `tracking`, `coasting`, `reacquire`, `landed`; while landing `approach`, `commit`, `touchdown` |
+| `/uav/aruco/follow_status` | `diagnostic_msgs/DiagnosticArray` | State, filter, height, error, landing phase and aborts |
+| `/uav/aruco/target_estimate` | `nav_msgs/Odometry` | Predicted landing point and velocity; frame `px4_local_ned` |
+| `/uav/aruco/target_measurement` | `geometry_msgs/PoseStamped` | Accepted measurement in `px4_local_ned`; `orientation.x` = marker ID, `orientation.w` = std (m), for offline replay |
+| `/platform_driver/start`, `/platform_driver/stop` | `std_srvs/Trigger` | Manual start/stop of the simulated UGV |
+| `/uav/sim/truth/platform`, `/uav/sim/truth/vehicle` | `geometry_msgs/PoseStamped` | Gazebo ENU ground truth, scoring only; no controller may subscribe |
+
+Filter selection is the node parameter `filter_model` (`none`, `cv`, `ctrv`).
+
 ## PX4 Bridge Contract
 
 Inputs:
@@ -176,6 +197,7 @@ Services:
 | `/cmd_vel_to_px4/release_xy_yaw` | `std_srvs/Trigger` | Release latched hold |
 | `/cmd_vel_to_px4/request_land` | `std_srvs/Trigger` | Accept only armed Offboard with adapter enabled, valid position and latched XY/yaw; publish PX4 AUTO_LAND mode request |
 | `/cmd_vel_to_px4/request_disarm` | `std_srvs/Trigger` | Allowed only when `VehicleLandDetected.landed` is true |
+| `/cmd_vel_to_px4/request_force_disarm` | `std_srvs/Trigger` | Refused unless parameter `allow_force_disarm` is true (default false; set only by the moving-UGV SITL launch) |
 
 The bridge starts disabled, never arms or requests Offboard automatically,
 clamps velocity/acceleration, and brakes or holds on stale `cmd_vel` according

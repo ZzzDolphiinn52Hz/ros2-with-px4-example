@@ -1,11 +1,16 @@
 # Project Handoff Status
 
-**Updated**: 2026-12-12 (large marker ID 0 changed to 160 mm)
+**Updated**: 2026-12-17 (feature 006: landing on a moving UGV in SITL)
 
-ID 0 is now 160 mm (ID 1 stays 80 mm, centre offset stays 215 mm) in Pi,
-SITL and print files. SITL has not been re-run with this size; the 5/5
-results below used 250 mm. Pi synced to `1ee47a04`, 149/149 tests. A drone crash was reported on
-2026-12-12; cause unknown until the FC ULog is analysed.
+Branch `feature/moving-platform-landing` (not pushed). The airframe was
+destroyed, so the remaining experiments are done in PX4/Gazebo SITL only. See
+`specs/006-moving-platform-landing/verification.md` for results and
+`docs/GAZEBO_MOVING_UGV_LANDING.md` to re-run them. Batch done: 105 trials; successes none 5/35, CV 27/35, CTRV 35/35. Next: review results,
+push, merge.
+
+ID 0 is back to 250 mm in this branch (ID 1 80 mm, offset 215 mm), the size of
+the successful static runs. The Raspberry Pi still has the 160 mm change
+(`1ee47a04`, 149/149 tests) and was not synced.
 
 Pi profile now runs the SITL two-marker visual final descent (ID 0 250 mm,
 ID 1 80 mm, latch 0.40 m, PID Land request, disarm after PX4 `landed`).

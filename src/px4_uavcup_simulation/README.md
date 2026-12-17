@@ -1,5 +1,8 @@
 # PX4 UAV Cup Simulation
 
+Moving-UGV landing (`sim_aruco_moving.launch.py`, `aruco_moving_landing.sdf`):
+see [the run guide](../../docs/GAZEBO_MOVING_UGV_LANDING.md). SITL only.
+
 This optional PC-only package replaces the real vehicle, IMX500 and UART with
 Gazebo Sim, a simulated down camera and PX4 SITL. The production ArUco detector
 is reused in `ros_topic` mode. It is not part of the Raspberry Pi default build.

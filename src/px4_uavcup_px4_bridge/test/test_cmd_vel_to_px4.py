@@ -149,3 +149,15 @@ def test_offboard_setpoints_pause_during_px4_land(nav_state, expected):
     # Regression: adapter setpoints interleaved with PX4 Land setpoints kept
     # the land detector from ever reporting landed.
     assert offboard_setpoints_allowed(nav_state) is expected
+
+
+def test_force_disarm_needs_the_profile_switch_and_an_enabled_adapter():
+    from pathlib import Path
+
+    from px4_uavcup_px4_bridge.cmd_vel_to_px4 import force_disarm_allowed
+
+    assert not force_disarm_allowed(False, True)
+    assert not force_disarm_allowed(True, False)
+    assert force_disarm_allowed(True, True)
+    config = Path(__file__).parents[1] / 'config/px4_bridge.yaml'
+    assert 'allow_force_disarm' not in config.read_text(encoding='utf-8')

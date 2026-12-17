@@ -21,6 +21,8 @@ Các service chính:
 - `/cmd_vel_to_px4/latch_xy_yaw`
 - `/cmd_vel_to_px4/release_xy_yaw`
 - `/cmd_vel_to_px4/request_disarm`
+- `/cmd_vel_to_px4/request_force_disarm` (bị từ chối trừ khi
+  `allow_force_disarm:=true`; chỉ launch SITL bệ di động bật)
 
 Disarm chỉ được gửi khi PX4 `VehicleLandDetected.landed == true`. Config duy
 nhất nằm tại `config/px4_bridge.yaml`.
