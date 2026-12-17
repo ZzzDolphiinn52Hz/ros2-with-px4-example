@@ -1,5 +1,26 @@
 # Verification: Gazebo ArUco Landing End-to-End
 
+## Pi bench, disarmed — 2026-12-12
+
+- Real camera (hand-held about 1.2 m above the printed target): ID 0 (160 mm)
+  and ID 1 (80 mm) both detected; 13.6 Hz / 12 Hz, latency 59 ms. With
+  `publish_debug_image` true the rate fell to about 5 Hz. Ruler check of the
+  reported range: NOT RUN.
+- Markers were first placed with TOP toward image bottom (would command a
+  180 deg yaw); the operator reports turning them. Re-check: NOT RUN.
+- Offboard from the Pi, FC disarmed throughout: adapter enabled, 20 Hz
+  setpoints, `request_offboard` ACK accepted, `nav_state` 2 -> 14; then
+  `request_posctl` ACK accepted, `nav_state` 2, adapter disabled.
+- PID on the real Pi, hand-held, disarmed, no adapter running: markers
+  re-placed, median `yaw_error` -2.8 deg. Fit of marker image position
+  against FC roll/pitch gave a camera yaw offset of 2 deg from the nose
+  (tilt range only 13-15 deg, roll gain 1.72, so this is coarse).
+- Command signs against the active marker: forward 9/9, left 465/465.
+  Forward in the first 150 s run (ID 0 reference): 1246/1246. The switch to
+  ID 1 below 0.8 m was observed.
+- Physical yaw-rotation sign, ruler check of range, armed Offboard and
+  flight: NOT RUN.
+
 ## Large marker changed to 160 mm — 2026-12-12
 
 - ID 0 0.25 m -> 0.16 m in `aruco.yaml`, both SITL launch overrides, the
