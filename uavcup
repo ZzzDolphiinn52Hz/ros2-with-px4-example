@@ -82,6 +82,8 @@ Commands:
   sim-ugv-stop      Stop the simulated UGV.
   sim-moving-experiments  Headless SITL batch; needs --sim-auto-arm.
   sim-moving-report Summarise the batch into tables and figures.
+  sim-moving-record Record a manual moving-UGV run to CSV (read-only).
+  sim-moving-plot   Plot a recorded CSV: velocity, trajectory, error.
   unit-test         Run tests for the four project packages.
   shell             Open a ROS workspace shell.
   stop              Stop Compose services.
@@ -151,7 +153,7 @@ ros_run() {
 
 command="${1:-}"
 case "$command" in
-  sim-landing-*|sim-adapter-*|sim-pid-*|sim-request-*|sim-follow-*|sim-ugv-*|sim-moving-gazebo|sim-moving-px4|sim-moving-stack)
+  sim-landing-*|sim-adapter-*|sim-pid-*|sim-request-*|sim-follow-*|sim-ugv-*|sim-moving-gazebo|sim-moving-px4|sim-moving-stack|sim-moving-record)
     export ROS_DOMAIN_ID=42 ROS_LOCALHOST_ONLY=0
     export RMW_IMPLEMENTATION=rmw_fastrtps_cpp
     ;;
@@ -694,6 +696,23 @@ case "$command" in
     source_host_ros
     source_workspace
     exec /usr/bin/python3 -u tools/sitl_experiments/run_moving.py "${@:2}"
+    ;;
+
+  sim-moving-record)
+    # Read-only recorder for a manual run; publishes nothing.
+    export PYTHONNOUSERSITE=1
+    require_workspace_build
+    source_host_ros
+    source_workspace
+    mkdir -p artifacts/moving_platform/live
+    exec /usr/bin/python3 -u tools/sitl_experiments/record_live.py \
+      --output "artifacts/moving_platform/live/live_$(date +%H%M%S).csv" \
+      "${@:2}"
+    ;;
+
+  sim-moving-plot)
+    export PYTHONNOUSERSITE=1
+    exec /usr/bin/python3 -u tools/sitl_experiments/plot_live.py "${@:2}"
     ;;
 
   sim-moving-report)

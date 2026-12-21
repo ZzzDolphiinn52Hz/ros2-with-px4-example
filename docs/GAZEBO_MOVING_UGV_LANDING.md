@@ -84,17 +84,28 @@ Mỗi lệnh ở một terminal, đều trong `~/ros2_ws`.
 ./uavcup sim-qgc
 ```
 
-Trong QGC đặt `MPC_XY_VEL_P_ACC = 3.0` (mặc định 1,8 khiến drone trễ khi xe
-rẽ). Chọn bộ lọc, tốc độ và đường chạy khi khởi động stack:
+Trong QGC: Vehicle Setup → Parameters, tìm `MPC_XY_VEL_P_ACC` và đặt `3.0`
+(mặc định 1,8 khiến drone trễ khi xe rẽ). Chọn bộ lọc (`none`, `cv`, `ctrv`),
+tốc độ và đường chạy (`straight` hoặc `loop`) khi khởi động stack, ở terminal
+thứ năm:
 
 ```bash
 UAV_FILTER=ctrv UAV_UGV_SPEED=1.0 UAV_UGV_PATH=loop ./uavcup sim-moving-stack
 ```
 
+Drone xuất phát ở (-1, 0) còn UGV ở (1, 0), tức UGV cách 2 m về phía đông.
 Sau đó thao tác theo thứ tự, mỗi bước kiểm tra xong mới làm bước tiếp:
 
-1. QGC: arm, takeoff khoảng 2,5 m, đưa drone tới trên UGV (cách điểm xuất phát
-   2 m về phía đông).
+1. QGC: đợi "Ready To Fly", bấm Takeoff, đặt độ cao 2,5 m rồi trượt xác nhận.
+   Drone tự dừng ở Hold. Đưa drone bay về phía đông khoảng 1–2 m cho tới khi
+   marker nằm trong ảnh camera (chế độ Position với virtual joystick, hoặc
+   "Go to location"). Kiểm tra có phát hiện marker:
+
+   ```bash
+   ros2 topic echo /uav/aruco/status
+   ```
+
+   Để drone ở Hold, đừng đổi sang mode khác trước khi vào Offboard.
 2. Bật adapter:
 
    ```bash
@@ -107,7 +118,8 @@ Sau đó thao tác theo thứ tự, mỗi bước kiểm tra xong mới làm bư
    ./uavcup sim-request-offboard
    ```
 
-4. Bật bộ bám rồi bắt đầu bám:
+4. Bật bộ bám rồi bắt đầu bám, sau đó đợi trạng thái chuyển thành `tracking`
+   (xem lệnh theo dõi bên dưới):
 
    ```bash
    ./uavcup sim-follow-enable
@@ -117,23 +129,45 @@ Sau đó thao tác theo thứ tự, mỗi bước kiểm tra xong mới làm bư
    ./uavcup sim-follow-start
    ```
 
-5. Cho UGV chạy:
+5. Cho UGV chạy, rồi đợi `tracking` trở lại:
 
    ```bash
    ./uavcup sim-ugv-start
    ```
 
-6. Khi trạng thái là `tracking`, ra lệnh hạ:
+6. Ra lệnh hạ. Từ đây không cần thao tác gì trong QGC: drone tự hạ, chạm sàn và
+   disarm (force disarm chỉ có trong profile mô phỏng này):
 
    ```bash
    ./uavcup sim-follow-land
    ```
 
-Dừng khẩn: `./uavcup sim-follow-abort` rồi đổi mode trong QGC. Dừng UGV:
+7. Sau khi hạ xong, dừng UGV và tắt bộ bám:
+
+   ```bash
+   ./uavcup sim-ugv-stop
+   ```
+
+   ```bash
+   ./uavcup sim-follow-disable
+   ```
+
+Muốn bay lại: tắt Gazebo, PX4, Agent và stack rồi chạy lại từ đầu, vì UGV không
+tự về điểm xuất phát.
+
+Dừng khẩn: `./uavcup sim-follow-abort` (drone giữ vị trí trong Offboard), rồi
+trong QGC chọn mode Hold hoặc Position để lấy lại quyền điều khiển. Dừng UGV:
 `./uavcup sim-ugv-stop`.
 
 Theo dõi trạng thái (terminal đã `source install/setup.bash` và
-`export ROS_DOMAIN_ID=42`):
+`export ROS_DOMAIN_ID=42`). Trạng thái bám là `search`, `tracking`, `coasting`
+hoặc `reacquire`:
+
+```bash
+ros2 topic echo /uav/aruco/follow_state
+```
+
+Chi tiết sai số, bộ lọc và pha hạ:
 
 ```bash
 ros2 topic echo /uav/aruco/follow_status

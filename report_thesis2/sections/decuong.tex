@@ -49,7 +49,7 @@
   nobreak=false,backgroundcolor=white
 }
 \begin{mdframed}[style=decuongfield]
-  \textbf{TÊN ĐỒ ÁN 2: THIẾT KẾ  DRONE TỰ ĐỘNG HẠ CÁNH VÀ GẮP HÀNG BẰNG MÃ ARUCO}
+  \textbf{TÊN ĐỒ ÁN 2: THIẾT KẾ DRONE TỰ ĐỘNG HẠ CÁNH VÀ GẮP HÀNG BẰNG MÃ ARUCO TRÊN VẬT THỂ CỐ ĐỊNH VÀ DI ĐỘNG}
 \par\vspace{-1mm}
 \noindent\makebox[\linewidth][l]{\hspace*{-2.5mm}\rule{\dimexpr\linewidth+5mm\relax}{0.4pt}}\par
 \vspace{3mm}
@@ -57,7 +57,7 @@
 \par\vspace{-1mm}
 \noindent\makebox[\linewidth][l]{\hspace*{-2.5mm}\rule{\dimexpr\linewidth+5mm\relax}{0.4pt}}\par
 \vspace{3mm}
-  \textbf{Thời gian thực hiện:} Từ ngày .../.../...... đến ngày .../.../......
+  \textbf{Thời gian thực hiện:} Từ ngày 01/09/2026 đến ngày 18/12/2026
 \par\vspace{-1mm}
 \noindent\makebox[\linewidth][l]{\hspace*{-2.5mm}\rule{\dimexpr\linewidth+5mm\relax}{0.4pt}}\par
 \vspace{3mm}
@@ -74,6 +74,9 @@
   xác lên vị trí đánh dấu bằng mã ArUco, thực hiện gắp hàng với 
   tải trọng mục tiêu 1 kg, sau đó cất cánh và tiếp tục nhiệm vụ 
   bay, trên nền tảng Raspberry Pi 5 kết hợp firmware PX4 và ROS 2.
+  Hệ thống được kiểm tra logic thuật toán trong mô phỏng PX4 SITL -- Gazebo
+  trước khi thử nghiệm trên phần cứng, và được mở rộng sang bài toán hạ cánh
+  trên xe tự hành mặt đất (UGV) đang di chuyển có kết hợp bộ lọc Kalman.
 \begin{itemize}
 \item \textbf{Tính toán và thiết kế phần cứng gripper:} 
     Phân tích yêu cầu tải trọng để lựa chọn cấu hình servo,
@@ -93,8 +96,19 @@
     bay đến vùng marker → căn chỉnh → hạ cánh → xác nhận landing
      → kích hoạt gripper gắp hàng → cất cánh và tiếp tục 
      nhiệm vụ. 
-\item \textbf{Tích hợp hệ thống và đánh giá thực nghiệm:}
-    Đánh giá định lượng độ chính xác hạ cánh, tỷ lệ thành công của thao tác gắp hàng, thời gian thực hiện và khả năng hoạt động ổn định trong môi trường thử nghiệm, từ đó đề xuất hướng cải tiến.
+\item \textbf{Mô phỏng PX4 SITL -- Gazebo để kiểm tra logic thuật toán:}
+    Xây dựng môi trường mô phỏng (UAV S500, camera hướng xuống, bệ hạ cánh,
+    kiện hàng), chạy cùng mã nguồn ROS 2 với hệ thống thật. Kiểm tra
+    chuỗi tìm kiếm -- bám -- căn chỉnh -- hạ cánh -- disarm, thiết kế cấu hình hai
+    marker (ID~0 lớn để tiếp cận, ID~1 nhỏ trên kiện hàng để căn chính xác) và
+    đánh giá tự động theo vị trí thật (ground truth) của Gazebo.
+\item \textbf{Mở rộng: hạ cánh trên UGV di động với bộ lọc Kalman:}
+    Xây dựng mô hình UGV trong Gazebo chạy thẳng hoặc rẽ với vận tốc
+    $0{,}5$--$1{,}5$~m/s; thiết kế bộ lọc Kalman vận tốc không đổi (KF) và bộ
+    lọc Kalman mở rộng chuyển động tròn (EKF, mô hình CTRV) để ước lượng vận tốc
+    và dự đoán vị trí xe nhằm hạ cánh chính xác; so sánh với cấu hình không lọc.
+\item \textbf{Tích hợp hệ thống và đánh giá:}
+    Đánh giá định lượng độ chính xác hạ cánh, tỷ lệ thành công của thao tác gắp hàng, thời gian thực hiện và khả năng hoạt động ổn định trong môi trường thử nghiệm và trong mô phỏng, từ đó đề xuất hướng cải tiến.
 \end{itemize}
 \par\vspace{-1mm}
 \noindent\makebox[\linewidth][l]{\hspace*{-2.5mm}\rule{\dimexpr\linewidth+5mm\relax}{0.4pt}}\par
@@ -106,8 +120,11 @@
   \item UAV: quadrotor S500 Frame, Raspberry Pi 5, PX4 firmware, ROS 2 Humble
   \item Camera: downward-facing camera (Raspberry Pi Camera)
   \item Vật thể gắp: hộp hàng 15x10x10 cm, tải 1 kg
-  \item Mã ArUco: nxn, ID=n, kích thước 10x10 cm
+  \item Mã ArUco: nxn, ID=n, kích thước 10x10 cm; có thể dùng hai marker (ID~0 kích thước lớn trên bệ để tiếp cận, ID~1 kích thước nhỏ trên kiện hàng để căn chỉnh chính xác)
   \item Điều kiện triển khai: sân cỏ ngoài trời - Trường Đại học Bách Khoa TP. HCM, không có gió mạnh, không mưa
+  \item Mô phỏng: PX4 SITL và Gazebo, ROS 2 Humble chạy trên máy tính, dùng chung mã nguồn với hệ thống thật
+  \item Bệ di động: UGV trong mô phỏng, vận tốc thấp ($0{,}5$--$1{,}5$~m/s), đi thẳng hoặc có góc rẽ
+  \item Phạm vi kiểm chứng: kiểm thử module (nguồn, camera, ArUco, kết nối ROS~2--PX4) trên phần cứng; kiểm tra logic bay và hạ cánh trong mô phỏng trước khi bay thật
 \end{itemize}
 \par\vspace{-2mm}
 \noindent\makebox[\linewidth][l]{\hspace*{-2.5mm}\rule{\dimexpr\linewidth+5mm\relax}{0.4pt}}\par
@@ -120,7 +137,9 @@
 \item Thị giác máy tính: phát hiện và ước lượng pose ArUco bằng OpenCV trên Raspberry Pi 5, kèm hiệu chuẩn camera.
 \item Điều khiển bay: triển khai bộ điều khiển PID kết hợp offboard control mode qua uXRCE-DDS với PX4.
 \item Điều phối hệ thống: sử dụng state machine để quản lý chuỗi hành động hạ cánh – gắp hàng – cất cánh.
-\item Đánh giá thực nghiệm: kiểm thử từng module và hệ thống tích hợp trên phần cứng thực, thu thập số liệu định lượng về độ chính xác và tỷ lệ thành công.
+\item Mô phỏng kiểm tra logic: dùng PX4 SITL và Gazebo để chạy lại toàn bộ chuỗi phần mềm (phát hiện ArUco, bộ điều khiển hạ cánh, cầu nối \texttt{cmd\_vel} sang PX4) với dữ liệu camera và vị trí thật do mô phỏng cung cấp; script tự động thu số liệu và so với ground truth.
+\item Ước lượng trạng thái mục tiêu: bộ lọc Kalman (mô hình vận tốc không đổi) và bộ lọc Kalman mở rộng (mô hình chuyển động tròn CTRV, tuyến tính hóa bằng ma trận Jacobi) có loại số đo ngoại lai bằng khoảng cách Mahalanobis; điều khiển bám gồm thành phần feedforward vận tốc ước lượng và PID, có bù trễ ảnh.
+\item Đánh giá thực nghiệm: kiểm thử từng module và hệ thống tích hợp trên phần cứng thực; thí nghiệm mô phỏng theo kịch bản (đứng yên, đi thẳng, rẽ; $0{,}5$/$1{,}0$/$1{,}5$~m/s; ba cấu hình không lọc/KF/EKF, lặp lại nhiều lần), thu số liệu định lượng về sai số bám, độ lệch khi chạm và tỷ lệ thành công.
 \end{itemize}
 \par\vspace{-2mm}
 \noindent\makebox[\linewidth][l]{\hspace*{-2.5mm}\rule{\dimexpr\linewidth+5mm\relax}{0.4pt}}\par
@@ -133,6 +152,8 @@
 \item Độ chính xác hạ cánh đạt trên 90\% số lần thử nghiệm, với sai số vị trí trung bình nhỏ hơn 10 cm so với tâm marker.
 \item Tỷ lệ thành công của chuỗi hạ cánh – gắp hàng – cất cánh đạt trên 80\% trong điều kiện thử nghiệm có kiểm soát.
 \item Thời gian thực hiện toàn bộ pipeline (từ bắt đầu tiếp cận đến cất cánh lại) dưới 30 giây.
+\item Môi trường mô phỏng PX4 SITL -- Gazebo chạy lại được bằng một bộ lệnh, kiểm tra được logic tìm kiếm – bám – hạ cánh và có số liệu so với vị trí thật (ground truth) của mô phỏng.
+\item Hạ cánh thành công trên UGV di động trong mô phỏng ở vận tốc $0{,}5$--$1{,}5$~m/s, đi thẳng và rẽ; so sánh định lượng ba cấu hình không lọc, KF và EKF về tỷ lệ thành công, sai số bám và độ lệch khi chạm.
 \item Báo cáo kỹ thuật trình bày số liệu định lượng, hạn chế của hệ thống và hướng cải tiến.
 \end{itemize}
 \par\vspace{-2mm}
@@ -145,8 +166,10 @@
 \item Tuần 1--2: Khảo sát yêu cầu, tính toán và thiết kế gripper; lựa chọn linh kiện, triển khai phần cứng UAV.
 \item Tuần 3--4: Tìm hiểu vể mã ArUco và phương thức giao tiếp giữa firmware PX4 và ROS2; chọn và hiệu chuẩn camera và xây dựng pipeline phát hiện ArUco.
 \item Tuần 5--6: Xây dựng landing controller (PID + offboard) và state machine điều phối pipeline.
-\item Tuần 7--8: Tích hợp hệ thống, kiểm thử thực nghiệm, thu thập số liệu và đánh giá.
-\item Tuần 9--10: Hoàn thiện báo cáo, đề xuất cải tiến và bảo vệ đồ án.
+\item Tuần 7--8: Xây dựng môi trường mô phỏng PX4 SITL -- Gazebo (UAV, camera, bệ hạ cánh, kiện hàng); chạy chuỗi tìm kiếm – bám – hạ cánh để kiểm tra logic thuật toán và so sánh cấu hình một marker với hai marker.
+\item Tuần 9--10: Tích hợp hệ thống, kiểm thử thực nghiệm trên phần cứng, thu thập số liệu và đánh giá.
+\item Tuần 11--13: Mở rộng hạ cánh trên UGV di động trong mô phỏng: mô hình UGV, bộ lọc KF/EKF, bộ bám; chạy thí nghiệm theo kịch bản (đứng yên, đi thẳng, rẽ; nhiều mức vận tốc) và phân tích kết quả.
+\item Tuần 14--15: Hoàn thiện báo cáo, đề xuất cải tiến và bảo vệ đồ án.
 \end{itemize}
 \par\vspace{-2mm}
 \noindent\makebox[\linewidth][l]{\hspace*{-2.5mm}\rule{\dimexpr\linewidth+5mm\relax}{0.4pt}}\par

@@ -302,7 +302,7 @@ Kết quả cho thấy uXRCE-DDS đã truyền được dữ liệu hai chiều:
 
 \subsection{Thử nghiệm bay mô phỏng trong Gazebo}
 
-Do rủi ro và chi phí của mỗi lần bay thật còn cao, toàn bộ chuỗi hạ cánh trước hết được chạy trong mô phỏng PX4 SITL kết hợp Gazebo. Môi trường này cho phép lặp lại cùng một kịch bản nhiều lần, ghi lại rosbag và log PX4 đầy đủ, đồng thời tách lỗi thuật toán khỏi lỗi phần cứng. Các kết quả trong mục này dùng để chọn cấu hình marker và khẳng định logic hạ cánh trước khi thực hiện các thử nghiệm bay thật ở mục sau. Đây là bằng chứng mô phỏng, chưa phải bằng chứng về sẵn sàng bay thật; những khác biệt có thể xuất hiện khi chuyển sang phần cứng được nêu ở cuối mục.
+Do rủi ro và chi phí của mỗi lần bay thật còn cao, toàn bộ chuỗi hạ cánh trước hết được chạy trong mô phỏng PX4 SITL kết hợp Gazebo. Môi trường này cho phép lặp lại cùng một kịch bản nhiều lần, ghi lại rosbag và log PX4 đầy đủ, đồng thời tách lỗi thuật toán khỏi lỗi phần cứng. Các kết quả trong mục này dùng để chọn cấu hình marker và khẳng định logic hạ cánh trước khi thực hiện các thử nghiệm bay thật ở mục sau. Đây mới là kết quả kiểm chứng trong mô phỏng, chưa chứng minh hệ thống đã sẵn sàng bay thật; những khác biệt có thể xuất hiện khi chuyển sang phần cứng được nêu ở cuối mục.
 
 \subsubsection{Hạn chế của việc dùng một marker $25\times25$~cm}
 \label{sec:single_marker_limit}
@@ -504,7 +504,7 @@ Hình~\ref{fig:sim_two_marker_tracking} và Hình~\ref{fig:sim_two_marker_range}
 \end{figure}
 
 \paragraph{Thực hiện lại kết quả}
-Cấu hình được chạy lặp lại nhiều lần; Bảng~\ref{tab:sim_two_marker_runs} tổng hợp năm lần chạy hợp lệ liên tiếp với ngưỡng chốt $0{,}40$~m. Cả năm lần đều đi hết chu trình: chuyển từ ID~0 sang ID~1, chốt vị trí, PID yêu cầu \texttt{Land} dựa trên bằng chứng chạm đất, PX4 báo landed và PID gửi lệnh disarm, không cần thao tác nào từ QGroundControl.
+Cấu hình được chạy lặp lại nhiều lần; Bảng~\ref{tab:sim_two_marker_runs} tổng hợp năm lần chạy hợp lệ liên tiếp với ngưỡng chốt $0{,}40$~m. Cả năm lần đều đi hết chu trình: chuyển từ ID~0 sang ID~1, chốt vị trí, PID yêu cầu \texttt{Land} dựa trên dấu hiệu chạm đất, PX4 báo landed và PID gửi lệnh disarm, không cần thao tác nào từ QGroundControl.
 
 \begin{table}[H]
     \centering
@@ -575,10 +575,9 @@ Hình~\ref{fig:sim_two_marker_5runs_3d} vẽ quỹ đạo ground-truth của Gaz
     \caption{Khoảng cách camera--marker và độ cao PX4 ước lượng của năm lần hạ cánh mô phỏng (cùng thang trục). Đường chấm tím là ngưỡng chốt $0{,}40$~m của ID~1; trục thời gian theo đồng hồ ULog.}
     \label{fig:sim_two_marker_5runs_range}
 \end{figure}
-
 \begin{figure}[H]
     \centering
-    \includegraphics[width=0.85\textwidth]{images/sitl_marker/04-sim-two-marker-5runs_trajectory_3d_overview.png}
+    \includegraphics[width=0.75\textwidth]{images/sitl_marker/04-sim-two-marker-5runs_trajectory_3d_overview.png}
     \caption{Quỹ đạo ground-truth của năm lần hạ cánh mô phỏng bằng hai marker, từ lúc PID bắt đầu đến lúc chạm đất lần đầu. Ba mặt phẳng ngăn cách pha~1 (ID~0), pha~2 (ID~1) và pha~3 (sau khi chốt); điểm đỏ là vị trí chạm đất trung bình.}
     \label{fig:sim_two_marker_5runs_3d}
 \end{figure}
@@ -610,124 +609,6 @@ Các kết quả trên cần được đọc kèm những giới hạn sau:
 \begin{itemize}
     \item Sai số ngang cuối lớn nhất ($0{,}043$~m) đã lớn hơn nửa cạnh kiện hàng ($0{,}04$~m). Việc kiện hàng nằm giữa cơ cấu gắp và khả năng gắp thành công \emph{chưa được kiểm chứng}, vì mô hình cơ cấu gắp chưa được mô phỏng; đây là phần cần kiểm tra trên phần cứng.
     \item Một số lần chạy bị loại khỏi thống kê do PX4 SITL báo timeout gia tốc kế (\texttt{Accel \#0 fail: TIMEOUT}) hoặc bag bị cắt; đây là lỗi của môi trường mô phỏng, không phải của bộ điều khiển, và được ghi riêng trong tài liệu kiểm chứng.
-    \item PX4 trong chế độ Offboard chỉ báo \texttt{ground\_contact} khi lệnh giảm độ cao đủ lớn (khoảng $0{,}275$~m/s trở lên), nên ở vận tốc hạ $0{,}05$~m/s hệ thống dùng bằng chứng giảm độ cao bị chặn kéo dài để yêu cầu \texttt{Land}. Cơ chế này cần được kiểm chứng lại với cảm biến và mặt đất thực.
+    \item PX4 trong chế độ Offboard chỉ báo \texttt{ground\_contact} khi lệnh giảm độ cao đủ lớn (khoảng $0{,}275$~m/s trở lên), nên ở vận tốc hạ $0{,}05$~m/s khi UAV không hạ thấp thêm được trong một khoảng thời gian, hệ thống coi là đã chạm đất và yêu cầu \texttt{Land}. Cơ chế này cần được kiểm chứng lại với cảm biến và mặt đất thực.
     \item Mô phỏng chưa có nhiễu gió, rung động, thay đổi ánh sáng và sai số hiệu chuẩn camera như thực tế; các ngưỡng và hệ số điều khiển do đó cần được hiệu chỉnh lại trong các thử nghiệm bay thật ở các mục sau.
 \end{itemize}
-
-\subsection{Thử nghiệm bay theo từng giai đoạn}
-
-Sau khi cấu hình marker và logic hạ cánh đã được kiểm chứng trong mô phỏng, thử nghiệm bay thật được chia thành năm giai đoạn. Chỉ chuyển sang giai đoạn tiếp theo khi giai đoạn trước đã đạt yêu cầu và không xuất hiện lỗi nguồn, nhiệt độ, truyền thông hoặc sai chiều điều khiển. Mỗi lần thử phải có người điều khiển sẵn sàng chuyển UAV về Position mode hoặc disarm khi cần thiết.
-
-\subsubsection{Bay giữ vị trí và chỉ quan sát ArUco}
-
-UAV cất cánh và giữ vị trí bằng Position mode; PID và PX4 bridge cho landing chưa được enable. Trong thời gian tối thiểu từ hai đến ba phút, hệ thống ghi pose ArUco, FPS, độ trễ, số lần mất marker, tải CPU và nhiệt độ Raspberry Pi. Mục tiêu của bước này là kiểm tra camera và detector trong điều kiện rung động, thay đổi góc nhìn và nhiễu điện thực tế mà không cho thuật toán thị giác điều khiển UAV.
-
-\subsubsection{Điều khiển ngang ở độ cao cố định}
-
-Sau khi detector hoạt động ổn định, chỉ vòng điều khiển ngang được kích hoạt, còn độ cao được giữ cố định bởi PX4. UAV được đặt lệch tâm marker theo từng hướng với độ lệch nhỏ, sau đó quan sát khả năng hội tụ, độ vọt lố và dao động. Nếu UAV đi xa marker hoặc dao động tăng dần, phải dừng thử nghiệm và kiểm tra lại dấu biến đổi tọa độ cùng hệ số PID.
-
-\subsubsection{Tiếp cận bằng thị giác và chuyển marker}
-
-Ở bước này, UAV được phép giảm độ cao theo marker ID~0 và thực hiện chuyển mục tiêu sang ID~1 khi khoảng cách camera--ID~0 không vượt $0{,}8$~m, nhưng quá trình được dừng ở khoảng $0{,}5$~m so với marker, cao hơn ngưỡng chốt vị trí $0{,}40$~m. Các đại lượng cần đánh giá là sai số ngang trong khi giảm độ cao, bước nhảy sai số khi chuyển từ ID~0 sang ID~1, thời gian hội tụ sau khi chuyển, vận tốc hạ, số lần mất marker và khả năng duy trì cả hai marker trong vùng nhìn. Kết quả được dùng để hiệu chỉnh PID, ngưỡng chuyển marker và ngưỡng alignment trước khi cho phép chuyển sang pha chốt vị trí.
-
-\subsubsection{Kiểm tra chốt vị trí tại 0,40 m}
-
-Khi marker ID~1 có khoảng cách camera--marker không quá $0{,}40$~m, sai số ngang không quá $0{,}08$~m, sai số yaw không quá $0{,}12$~rad và các điều kiện này được duy trì đủ năm khung hình liên tiếp, hệ thống phải chốt $X,Y$ và yaw hiện tại rồi mới chuyển sang hạ thẳng đứng. Sau khi chốt, các phép đo ID~1 chỉ được ghi nhận để phủ quyết khi UAV còn trên không, không tham gia điều khiển ngang; vì vậy có thể che marker có kiểm soát để xác nhận bộ điều khiển không quay lại tìm mục tiêu mà tiếp tục giữ vị trí ngang đã chốt. Thử nghiệm phải được dừng nếu local position không hợp lệ hoặc UAV có xu hướng trôi vượt giới hạn an toàn. Vì ngưỡng $0{,}40$~m được chọn trong mô phỏng, cần kiểm tra lại khoảng cách camera--marker và khoảng hở thực của cơ cấu gắp trên UAV thật trước khi dùng giá trị này cho hạ cánh hoàn chỉnh.
-
-\subsubsection{Hạ cánh hoàn chỉnh}
-
-UAV bắt đầu từ nhiều vị trí lệch khác nhau và thực hiện toàn bộ chu trình từ khóa marker, tiếp cận bằng thị giác, chuyển marker, chốt vị trí, hạ thẳng đứng đến xác nhận landed. Toàn bộ topic liên quan được ghi bằng rosbag. Sau mỗi lần thử, cần đo sai số giữa tâm marker và điểm tiếp xúc của cơ cấu gắp, thời gian hạ cánh, số lần mất marker, trạng thái cuối của máy trạng thái và việc PX4 có disarm đúng điều kiện hay không.
-
-\subsection{Kết quả hạ cánh}
-
-Để kết quả có ý nghĩa thống kê, nên thực hiện tối thiểu 10 lần và hướng đến 20 lần thử trong các điều kiện tương đương. Bảng~\ref{tab:landing_trials} là mẫu ghi kết quả từng lần hạ cánh.
-
-\begin{table}[H]
-    \centering
-    \scriptsize
-    \caption{Mẫu tổng hợp kết quả hạ cánh}
-    \label{tab:landing_trials}
-    \begin{tabularx}{\textwidth}{c c c c c c X}
-        \toprule
-        \textbf{Lần} & \textbf{Độ cao đầu} & \textbf{Lệch đầu $X/Y$} & \textbf{Thời gian} & \textbf{Sai số cuối} & \textbf{Mất marker} & \textbf{Kết quả/nguyên nhân} \\
-        \midrule
-        1 & -- & -- & -- & -- & -- & -- \\
-        2 & -- & -- & -- & -- & -- & -- \\
-        3 & -- & -- & -- & -- & -- & -- \\
-        4 & -- & -- & -- & -- & -- & -- \\
-        5 & -- & -- & -- & -- & -- & -- \\
-        6 & -- & -- & -- & -- & -- & -- \\
-        7 & -- & -- & -- & -- & -- & -- \\
-        8 & -- & -- & -- & -- & -- & -- \\
-        9 & -- & -- & -- & -- & -- & -- \\
-        10 & -- & -- & -- & -- & -- & -- \\
-        \bottomrule
-    \end{tabularx}
-\end{table}
-
-Sau khi hoàn tất các lần thử, cần tính tỷ lệ thành công, sai số cuối trung bình, sai số lớn nhất, độ lệch chuẩn và thời gian hạ cánh trung bình. Các lần thất bại phải được phân loại theo nguyên nhân như mất marker, sai local position, lỗi chuyển mode, mất truyền thông, giới hạn nguồn hoặc đáp ứng điều khiển không ổn định.
-
-\begin{table}[H]
-    \centering
-    \small
-    \caption{Các chỉ số tổng hợp của thử nghiệm hạ cánh}
-    \label{tab:landing_summary}
-    \begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{0.45\textwidth} X}
-        \toprule
-        \textbf{Chỉ số} & \textbf{Kết quả} \\
-        \midrule
-        Tổng số lần thử/số lần thành công & -- \\
-        Tỷ lệ hạ cánh thành công & -- \\
-        Sai số cuối trung bình và độ lệch chuẩn & -- \\
-        Sai số cuối lớn nhất & -- \\
-        Thời gian hạ cánh trung bình & -- \\
-        Số lần mất marker trung bình & -- \\
-        Nguyên nhân thất bại chính & -- \\
-        \bottomrule
-    \end{tabularx}
-\end{table}
-
-\subsection{Đánh giá tài nguyên Raspberry Pi}
-
-Độ ổn định của Raspberry Pi phải được đánh giá riêng vì hệ thống từng xuất hiện hiện tượng tắt hoặc treo trong quá trình bay. CPU, RAM, nhiệt độ, điện áp và trạng thái throttling cần được ghi từ trước khi cất cánh đến sau khi kết thúc thử nghiệm. Một lần kiểm tra tải kéo dài hơn thời gian bay dự kiến giúp phát hiện lỗi nhiệt hoặc nguồn không xuất hiện trong các lần chạy ngắn.
-
-\begin{table}[H]
-    \centering
-    \small
-    \caption{Mẫu đánh giá tài nguyên và độ ổn định Raspberry Pi~5}
-    \label{tab:raspberry_resources}
-    \begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{0.38\textwidth} >{\raggedright\arraybackslash}p{0.24\textwidth} X}
-        \toprule
-        \textbf{Đại lượng} & \textbf{Trung bình} & \textbf{Cực đại/cực tiểu và nhận xét} \\
-        \midrule
-        Mức sử dụng CPU & -- & -- \\
-        RAM sử dụng & -- & -- \\
-        Nhiệt độ CPU & -- & -- \\
-        Điện áp nguồn & -- & -- \\
-        Trạng thái undervoltage/throttling & -- & -- \\
-        Thời gian chạy liên tục & -- & -- \\
-        FPS detector khi bắt đầu/khi nóng & -- & -- \\
-        Độ trễ detector khi bắt đầu/khi nóng & -- & -- \\
-        \bottomrule
-    \end{tabularx}
-\end{table}
-
-Nếu FPS giảm hoặc độ trễ tăng theo nhiệt độ, cần xem xét tản nhiệt và giới hạn công suất. Nếu xuất hiện undervoltage, việc tiếp tục tối ưu phần mềm không thể thay thế cho giải pháp nguồn phù hợp; bộ nguồn, dây dẫn và đầu nối phải được kiểm tra trước khi bay lại.
-
-\subsection{Thảo luận}
-
-Kết quả thực nghiệm cần được phân tích theo quan hệ nguyên nhân--kết quả thay vì chỉ liệt kê giá trị. Các nguồn sai số và giới hạn chính cần xem xét gồm:
-\begin{itemize}
-    \item Sai số nội tại còn lại sau hiệu chuẩn camera và sai số do thay đổi độ phân giải hoặc tiêu cự hiệu dụng.
-    \item Rung động khung UAV, nhòe ảnh, thời gian phơi sáng và ảnh hưởng của rolling shutter đến ước lượng pose.
-    \item Marker phóng lớn hoặc ra khỏi khung hình ở độ cao thấp, dẫn đến yêu cầu chuyển sang pha hạ cuối không phụ thuộc thị giác.
-    \item Sai số và độ trôi của local position PX4 trong pha giữ $X,Y$ sau khi mất marker.
-    \item Hạn chế của một marker đơn khi góc quan sát lớn hoặc marker bị che khuất.
-    \item Độ nhạy của PID đối với độ cao, độ trễ và nhiễu pose; khả năng dao động khi dùng cùng một bộ hệ số cho toàn bộ quá trình tiếp cận.
-    \item Giới hạn nguồn điện, nhiệt độ và tài nguyên tính toán của Raspberry Pi trong điều kiện bay thực tế.
-\end{itemize}
-
-Các lần thử thất bại vẫn là dữ liệu cần thiết. Log của chúng phải được đối chiếu giữa trạng thái ArUco, máy trạng thái landing, setpoint, vehicle status và dữ liệu tài nguyên để xác định lỗi bắt đầu từ tầng thị giác, điều khiển, truyền thông hay phần cứng.
-
-\subsection{Tóm tắt chương}
-

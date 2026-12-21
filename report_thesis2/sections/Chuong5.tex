@@ -1,8 +1,560 @@
 % !TeX root = ../Baocao.tex
-\section{Kết luận và hướng phát triển}
+\section{Mở rộng: Hạ cánh trên UGV di động với marker kết hợp bộ lọc EKF}
+\label{sec:ugv_di_dong}
 
-\subsection{Kết quả đạt được}
+Các chương trước xây dựng và kiểm chứng quy trình hạ cánh lên bệ đứng yên. Chương này mở rộng bài toán sang mục tiêu chuyển động: marker được đặt trên một xe tự hành mặt đất (Unmanned Ground Vehicle -- UGV) chạy với vận tốc $0{,}5$--$1{,}5$~m/s, đi thẳng hoặc rẽ. Để bám và hạ được lên mục tiêu này, hệ thống bổ sung bộ lọc Kalman (Kalman Filter -- KF) ước lượng vận tốc của xe và dự đoán vị trí xe nhằm hạ cánh chính xác. Toàn bộ phần mở rộng được kiểm chứng trong mô phỏng PX4 SITL~\cite{meier2015px4} kết hợp Gazebo~\cite{koenig2004gazebo} và ROS~2~\cite{macenski2022ros2}, dùng chung mã nguồn nhận dạng ArUco, bộ điều khiển và cầu nối PX4 với hệ thống thực.
 
-\subsection{Hướng phát triển}
+%==================================================================
+\subsection{Mục tiêu}
+%==================================================================
 
-\subsection{Kết luận chung}
+Trong các ứng dụng vận chuyển, nơi nhận hàng không phải lúc nào cũng đứng yên. UGV có thể mang hàng đi nốt đoạn đường cuối hoặc làm trạm tiếp nhận di động, còn UAV đảm nhận quãng đường dài. Nếu UAV chỉ hạ được lên bệ đứng yên thì xe phải dừng lại chờ UAV; nếu UAV hạ được lên xe đang chạy thì hai phương tiện phối hợp mà không mất thời gian dừng. Vì vậy đồ án mở rộng bài toán hạ cánh của các chương trước sang mục tiêu chuyển động. Bảng~\ref{tab:ugv_so_sanh} so sánh hai bài toán.
+
+\begin{table}[H]
+    \centering
+    \small
+    \caption{So sánh bài toán hạ cánh lên bệ đứng yên và lên UGV di động}
+    \label{tab:ugv_so_sanh}
+    \begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{0.25\textwidth} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X}
+        \toprule
+        \textbf{Nội dung} & \textbf{Bệ đứng yên} & \textbf{UGV di động} \\
+        \midrule
+        Mục tiêu & Đứng yên & Chuyển động $0{,}5$--$1{,}5$~m/s, đi thẳng hoặc rẽ \\
+        Thông tin từ thị giác & Vị trí tương đối & Vị trí và vận tốc của mục tiêu \\
+        Điều khiển theo phương ngang & PID đưa sai lệch về $0$ & PID kết hợp vận tốc mục tiêu ước lượng \\
+        Pha hạ cuối & Chốt vị trí rồi hạ thẳng đứng & Vừa hạ vừa bám theo mục tiêu đến lúc chạm sàn \\
+        Điều kiện chạm sàn & Vận tốc ngang bằng $0$ & Vận tốc ngang so với sàn xe gần bằng $0$ \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+Hạ cánh lên phương tiện chuyển động bằng thị giác đã được nghiên cứu. Lee và cộng sự dùng điều khiển servo thị giác dựa trên ảnh (IBVS) để hạ UAV lên bệ di động~\cite{lee2012ibvs}. Araar và cộng sự thiết kế bệ hạ cánh riêng và xét cả trường hợp bệ chuyển động~\cite{araar2017landing}. Borowczyk và cộng sự dùng bộ lọc Kalman ước lượng vị trí và vận tốc tương đối để hạ UAV lên ô tô chạy tới $50$~km/h~\cite{borowczyk2017landing}. Đồ án áp dụng cùng ý tưởng dùng bộ lọc Kalman, ở quy mô nhỏ hơn và trong mô phỏng.
+
+Phần mở rộng giải quyết bốn vấn đề không có ở bài toán bệ cố định:
+\begin{enumerate}
+    \item \textbf{Sai lệch bám do mục tiêu chuyển động.} Bộ điều khiển chỉ dựa trên sai lệch vị trí luôn để UAV chậm sau mục tiêu một đoạn tỉ lệ với vận tốc (mục~\ref{sec:ugv_sai_so_bam}).
+    \item \textbf{Nhiễu khi suy ra vận tốc từ ảnh.} Camera chỉ cho vị trí marker; lấy hiệu hai vị trí liên tiếp để tính vận tốc làm nhiễu bị khuếch đại (mục~\ref{sec:ugv_sai_so_bam}).
+    \item \textbf{Mục tiêu đổi hướng.} Khi xe rẽ, vận tốc thay đổi theo thời gian, mô hình chuyển động thẳng đều không còn phù hợp (mục~\ref{sec:ugv_mo_hinh}).
+    \item \textbf{Chạm sàn khi sàn đang chuyển động.} UAV phải giữ vận tốc ngang bằng vận tốc xe cho đến khi chạm (mục~\ref{sec:ugv_dieu_khien}).
+\end{enumerate}
+
+Các mục tiêu cụ thể gồm:
+\begin{itemize}
+    \item Xây dựng mô hình UGV trong Gazebo mang hai marker (ID~0 cạnh $25$~cm và ID~1 cạnh $8$~cm trên kiện hàng), chạy thẳng hoặc theo vòng có góc rẽ với vận tốc $0{,}5$, $1{,}0$ và $1{,}5$~m/s.
+    \item Xây dựng bộ lọc Kalman (KF) với mô hình vận tốc không đổi (Constant Velocity -- CV) và bộ lọc Kalman mở rộng (Extended Kalman Filter -- EKF) với mô hình chuyển động tròn có tốc độ và tốc độ quay không đổi (Constant Turn Rate and Velocity -- CTRV) để ước lượng vị trí, vận tốc của xe và dự đoán vị trí xe nhằm hạ cánh chính xác.
+    \item Xây dựng bộ bám và quy trình hạ cánh lên xe đang chạy, dùng chung cầu nối PX4 với các chương trước.
+    \item Đánh giá bằng 105 lần chạy so với vị trí thật của Gazebo: tỉ lệ hạ thành công, sai số bám, độ lệch và vận tốc tương đối khi chạm sàn, so sánh ba cấu hình không lọc, KF và EKF.
+\end{itemize}
+
+Kết quả của chương này chỉ có giá trị trong mô phỏng. Camera mô phỏng không có nhiễu ảnh, nhòe chuyển động hay thay đổi ánh sáng, và phần mở rộng chưa được thử trên UAV thật. Các điểm khác biệt giữa mô phỏng và thực tế được nêu ở mục~\ref{sec:ugv_han_che}.
+
+%==================================================================
+\subsection{Cơ sở lý thuyết}
+\label{sec:ugv_ly_thuyet}
+%==================================================================
+
+\subsubsection{Chuyển động tương đối và sai số bám}
+\label{sec:ugv_sai_so_bam}
+
+Gọi $\mathbf{p}_T=[p_N,\;p_E]^{T}$ và $\mathbf{p}_U$ là vị trí ngang của điểm hạ (tâm ID~1 trên xe) và của UAV trong hệ NED, $\mathbf{v}_T$ và $\mathbf{v}_U$ là vận tốc tương ứng. Sai lệch vị trí $\mathbf{e}=\mathbf{p}_T-\mathbf{p}_U$ thay đổi theo:
+\begin{equation}
+    \dot{\mathbf{e}}=\mathbf{v}_T-\mathbf{v}_U.
+    \label{eq:ugv_rel}
+\end{equation}
+
+Với bệ đứng yên ($\mathbf{v}_T=\mathbf{0}$), lệnh vận tốc tỉ lệ $\mathbf{v}_U=K_p\mathbf{e}$ cho $\dot{\mathbf{e}}=-K_p\mathbf{e}$ và sai lệch tiến về không. Khi mục tiêu chuyển động đều với vận tốc $\mathbf{v}_T$ và UAV chỉ dùng thành phần tỉ lệ, sai lệch dừng lại ở giá trị làm $\dot{\mathbf{e}}=\mathbf{0}$:
+\begin{equation}
+    \mathbf{e}_{ss}=\frac{\mathbf{v}_T}{K_p}.
+    \label{eq:ugv_ess}
+\end{equation}
+Với $K_p=1{,}5$~s$^{-1}$, sai lệch này là $0{,}33$, $0{,}67$ và $1{,}0$~m khi xe chạy $0{,}5$, $1{,}0$ và $1{,}5$~m/s. Thành phần tích phân của PID loại bỏ dần sai lệch tĩnh nhưng chậm, nên không theo kịp khi vận tốc xe thay đổi.
+
+Cách khác là cộng vận tốc ước lượng của mục tiêu $\hat{\mathbf{v}}_T$ vào lệnh điều khiển (điều khiển feedforward):
+\begin{equation}
+    \mathbf{v}_U=\hat{\mathbf{v}}_T+K_p\mathbf{e}
+    \quad\Rightarrow\quad
+    \dot{\mathbf{e}}=-K_p\mathbf{e}+(\mathbf{v}_T-\hat{\mathbf{v}}_T),
+    \qquad
+    \mathbf{e}_{ss}=\frac{\mathbf{v}_T-\hat{\mathbf{v}}_T}{K_p}.
+    \label{eq:ugv_ff}
+\end{equation}
+Sai lệch bám khi đó chỉ còn phụ thuộc sai số ước lượng vận tốc, nên chất lượng bám phụ thuộc trực tiếp vào chất lượng của $\hat{\mathbf{v}}_T$.
+
+Camera chỉ cho biết vị trí marker, vận tốc phải được suy ra. Nếu lấy hiệu hai vị trí liên tiếp $\hat v=(z_k-z_{k-1})/\Delta t$ và mỗi vị trí có độ lệch chuẩn $\sigma_z$ thì $\hat v$ có độ lệch chuẩn $\sqrt{2}\,\sigma_z/\Delta t$. Với $\sigma_z\approx0{,}04$~m (mô hình nhiễu ở phương trình~\eqref{eq:ugv_sigma_z}) và camera $15$~khung/s, giá trị này là $\sqrt{2}\cdot0{,}04\cdot15\approx0{,}85$~m/s, lớn hơn cả vận tốc cần đo. Bộ lọc Kalman giải quyết việc này bằng cách dùng mô hình chuyển động để làm mịn nhiều số đo liên tiếp.
+
+\subsubsection{Mô hình chuyển động của mục tiêu}
+\label{sec:ugv_mo_hinh}
+
+\paragraph{Mô hình vận tốc không đổi (Constant Velocity -- CV).} Đây là mô hình cơ bản nhất trong bài toán bám mục tiêu~\cite{li2003survey,barshalom2001estimation}. Trạng thái gồm vị trí và vận tốc ngang, $\mathbf{x}=[p_N,\;p_E,\;v_N,\;v_E]^{T}$. Mô hình xuất phát từ công thức chuyển động có gia tốc không đổi. Xét một trục, trong khoảng thời gian $\Delta t$ giữa hai lần lấy mẫu, vật có gia tốc $a$ thì:
+\begin{equation}
+    p_k=p_{k-1}+v_{k-1}\Delta t+\tfrac12 a\,\Delta t^{2},
+    \qquad
+    v_k=v_{k-1}+a\,\Delta t.
+    \label{eq:ugv_kinematics}
+\end{equation}
+Gia tốc thật của xe tại mỗi thời điểm không biết trước, nên không đưa vào như một đầu vào. Giả thiết của mô hình là xe giữ vận tốc không đổi, còn gia tốc là các xáo trộn nhỏ, ngẫu nhiên, có trung bình bằng $0$, được coi là nhiễu trắng $\mathbf{a}_k\sim\mathcal{N}(\mathbf{0},\sigma_a^2\mathbf{I}_2)$. Gộp phương trình~\eqref{eq:ugv_kinematics} của hai trục (hướng Bắc và hướng Đông, độc lập nhau) vào một phương trình ma trận:
+\begin{equation}
+    \mathbf{x}_k=\mathbf{F}\mathbf{x}_{k-1}+\mathbf{G}\mathbf{a}_k,
+    \quad
+    \mathbf{F}=\begin{bmatrix}\mathbf{I}_2&\Delta t\,\mathbf{I}_2\\ \mathbf{0}&\mathbf{I}_2\end{bmatrix},
+    \quad
+    \mathbf{G}=\begin{bmatrix}\tfrac12\Delta t^{2}\,\mathbf{I}_2\\ \Delta t\,\mathbf{I}_2\end{bmatrix},
+    \quad
+    \mathbf{Q}=\sigma_a^2\,\mathbf{G}\mathbf{G}^{T}.
+    \label{eq:ugv_cv}
+\end{equation}
+Ma trận $\mathbf{F}$ mô tả phần chuyển động đều (vị trí mới bằng vị trí cũ cộng vận tốc nhân $\Delta t$, vận tốc giữ nguyên), còn $\mathbf{G}\mathbf{a}_k$ là phần lệch do gia tốc, đúng với số hạng $\tfrac12 a\Delta t^{2}$ và $a\Delta t$ ở trên. Nhiễu đi vào trạng thái qua $\mathbf{G}$ nên hiệp phương sai của nó là $\mathbf{Q}=\sigma_a^2\mathbf{G}\mathbf{G}^{T}$; bộ lọc dùng $\mathbf{Q}$ để biết sau mỗi bước dự đoán trạng thái bất định thêm bao nhiêu.
+Mô hình CV chính xác khi xe đi thẳng đều. Khi xe rẽ với vận tốc $v$ và bán kính $R$, xe có gia tốc hướng tâm $v^2/R$, ví dụ $0{,}56$~m/s$^2$ với $v=1{,}5$~m/s và $R=4$~m. Bộ lọc CV coi gia tốc này là nhiễu nên phản ứng chậm khi hướng đổi. Tăng $\sigma_a$ làm bộ lọc theo kịp hơn nhưng làm ước lượng nhiễu hơn khi xe đi thẳng.
+
+\paragraph{Mô hình chuyển động tròn với tốc độ và tốc độ quay không đổi (Constant Turn Rate and Velocity -- CTRV).} Mô hình này mô tả xe chạy với tốc độ $v$ không đổi trên cung tròn~\cite{schubert2008ctrv,li2003survey}, hướng chuyển động $\psi$ quay với tốc độ $\omega$ không đổi. Trạng thái là $\mathbf{x}=[p_N,\;p_E,\;v,\;\psi,\;\omega]^{T}$, trong đó $\psi$ là góc của vector vận tốc so với hướng Bắc, nên $v_N=v\cos\psi$ và $v_E=v\sin\psi$. Với $\omega\neq0$, sau thời gian $\Delta t$:
+\begin{equation}
+    \begin{aligned}
+        p_N' &= p_N+\frac{v}{\omega}\bigl[\sin(\psi+\omega\Delta t)-\sin\psi\bigr],\\
+        p_E' &= p_E+\frac{v}{\omega}\bigl[\cos\psi-\cos(\psi+\omega\Delta t)\bigr],\\
+        v'&=v,\qquad \psi'=\psi+\omega\Delta t,\qquad \omega'=\omega.
+    \end{aligned}
+    \label{eq:ugv_ctrv}
+\end{equation}
+Khi $|\omega|\to0$, mô hình trở về chuyển động thẳng: $p_N'=p_N+v\Delta t\cos\psi$, $p_E'=p_E+v\Delta t\sin\psi$. Gia tốc dọc $\dot v$ và gia tốc góc $\dot\omega$ được coi là nhiễu trắng với độ lệch chuẩn $\sigma_a$ và $\sigma_\alpha$.
+
+\subsubsection{Bộ lọc Kalman}
+\label{sec:ugv_kalman}
+
+Bộ lọc Kalman là phương pháp ước lượng trạng thái của một hệ thống (ở đây là vị trí và vận tốc của xe) từ các số đo có nhiễu~\cite{kalman1960,welch2006kalman}. Ở mỗi khung hình, bộ lọc làm hai việc:
+\begin{enumerate}
+    \item \textbf{Dự đoán:} dùng mô hình chuyển động ở mục~\ref{sec:ugv_mo_hinh} để đoán xe đang ở đâu sau thời gian $\Delta t$.
+    \item \textbf{Hiệu chỉnh:} khi camera thấy marker, so vị trí đo được với vị trí đã đoán rồi sửa lại ước lượng.
+\end{enumerate}
+Cả dự đoán lẫn số đo đều có sai số. Bộ lọc trộn hai nguồn này theo độ tin cậy: nguồn nào đáng tin hơn thì được tính nhiều hơn. Để biết mức tin cậy, bộ lọc lưu thêm ma trận $\mathbf{P}$ (hiệp phương sai) cho biết ước lượng $\hat{\mathbf{x}}$ đang bất định bao nhiêu: $\mathbf{P}$ nhỏ nghĩa là ước lượng đáng tin, $\mathbf{P}$ lớn nghĩa là kém tin. Hình~\ref{fig:ugv_chu_ky_kalman} mô tả chu kỳ này.
+
+\begin{figure}[H]
+    \centering
+    \begin{tikzpicture}[font=\small, >=stealth,
+        box/.style={draw, rounded corners=2pt, minimum height=12mm, minimum width=50mm, align=center, fill=gray!8}]
+        \node[box] (pred) at (0,0) {Dự đoán\\$\hat{\mathbf{x}}^{-}=\mathbf{F}\hat{\mathbf{x}},\;\mathbf{P}^{-}=\mathbf{F}\mathbf{P}\mathbf{F}^{T}+\mathbf{Q}$};
+        \node[box] (upd) at (7.6,0) {Hiệu chỉnh\\$\hat{\mathbf{x}}=\hat{\mathbf{x}}^{-}+\mathbf{K}\mathbf{y},\;\mathbf{P}=(\mathbf{I}-\mathbf{K}\mathbf{H})\mathbf{P}^{-}$};
+        \coordinate (J) at (11.2,0);
+        % dự đoán -> hiệu chỉnh
+        \draw[->] (pred) -- node[above] {$\hat{\mathbf{x}}^{-},\mathbf{P}^{-}$} (upd);
+        % số đo từ camera đi vào bước hiệu chỉnh
+        \draw[->] (7.6,-1.4) -- node[right, pos=0.2] {số đo $\mathbf{z}_k$ (khi có ảnh)} (upd.south);
+        % kết quả của chu kỳ
+        \draw (upd.east) -- (J);
+        \draw[->] (J) -- (11.2,-2.4) -- node[below] {$\hat{\mathbf{x}},\mathbf{P}$ (chuyển sang chu kỳ sau)} (0,-2.4) -- (pred.south);
+    \end{tikzpicture}
+    \caption{Chu kỳ dự đoán và hiệu chỉnh của bộ lọc Kalman.}
+    \label{fig:ugv_chu_ky_kalman}
+\end{figure}
+
+\paragraph{Bước dự đoán.} Trạng thái và độ bất định được đẩy sang thời điểm mới:
+\begin{equation}
+    \hat{\mathbf{x}}^{-}=\mathbf{F}\hat{\mathbf{x}},
+    \qquad
+    \mathbf{P}^{-}=\mathbf{F}\mathbf{P}\mathbf{F}^{T}+\mathbf{Q}.
+    \label{eq:ugv_predict}
+\end{equation}
+Dấu ``$-$'' nghĩa là giá trị dự đoán, chưa có số đo. $\mathbf{F}$ và $\mathbf{Q}$ lấy từ mô hình ở mục~\ref{sec:ugv_mo_hinh}. Mỗi lần dự đoán, $\mathbf{P}$ tăng thêm $\mathbf{Q}$.
+
+\paragraph{Bước hiệu chỉnh.} Số đo là vị trí marker $\mathbf{z}$. Số đo có nhiễu, và nhiễu tăng theo khoảng cách $d$ từ camera đến marker (marker càng xa càng khó đo chính xác). Độ lệch chuẩn của nhiễu được chọn là:
+\begin{equation}
+    \sigma_z=\sigma_0+\sigma_1 d,\qquad \sigma_0=0{,}02~\text{m},\;\sigma_1=0{,}02.
+    \label{eq:ugv_sigma_z}
+\end{equation}
+Phương sai của số đo là $\mathbf{R}=\sigma_z^2\mathbf{I}_2$. Bước hiệu chỉnh gồm ba việc. Thứ nhất, tính sai khác giữa số đo và dự đoán, $\mathbf{y}=\mathbf{z}-\mathbf{H}\hat{\mathbf{x}}^{-}$ (ma trận $\mathbf{H}$ chỉ lấy phần vị trí của trạng thái). Thứ hai, tính hệ số Kalman $\mathbf{K}$ cho biết nên tin số đo bao nhiêu:
+\begin{equation}
+    \mathbf{K}=\mathbf{P}^{-}\mathbf{H}^{T}\left(\mathbf{H}\mathbf{P}^{-}\mathbf{H}^{T}+\mathbf{R}\right)^{-1}.
+    \label{eq:ugv_update_gain}
+\end{equation}
+Thứ ba, sửa dự đoán một phần $\mathbf{K}\mathbf{y}$ và giảm độ bất định:
+\begin{equation}
+    \hat{\mathbf{x}}=\hat{\mathbf{x}}^{-}+\mathbf{K}\mathbf{y},
+    \qquad
+    \mathbf{P}=(\mathbf{I}-\mathbf{K}\mathbf{H})\mathbf{P}^{-}.
+    \label{eq:ugv_update_state}
+\end{equation}
+
+Để hiểu $\mathbf{K}$, xét trường hợp chỉ có một đại lượng: $K=P^{-}/(P^{-}+R)$, luôn nằm giữa $0$ và $1$.
+\begin{itemize}
+    \item Số đo nhiễu ($R$ lớn): $K$ nhỏ, bộ lọc ít sửa theo số đo và tin vào dự đoán.
+    \item Dự đoán bất định ($P^{-}$ lớn): $K$ gần $1$, bộ lọc sửa gần hết theo số đo.
+\end{itemize}
+Ví dụ: dự đoán xe ở $10{,}00$~m, số đo là $10{,}10$~m, nên $y=0{,}10$~m. Nếu $K=0{,}2$ thì ước lượng mới là $10{,}00+0{,}2\cdot0{,}10=10{,}02$~m; nếu $K=0{,}8$ thì là $10{,}08$~m. Vận tốc không được đo trực tiếp, nhưng $\mathbf{P}^{-}$ liên kết vận tốc với vị trí nên mỗi số đo vị trí cũng sửa luôn vận tốc. Đó là cách bộ lọc suy ra vận tốc mà không cần lấy hiệu hai vị trí (mục~\ref{sec:ugv_sai_so_bam}).
+
+\subsubsection{Bộ lọc Kalman mở rộng}
+\label{sec:ugv_ekf}
+
+Mô hình CTRV ở phương trình~\eqref{eq:ugv_ctrv} có các hàm $\sin$, $\cos$ của góc $\psi$ nên là mô hình \emph{phi tuyến}: không viết được dưới dạng $\mathbf{x}'=\mathbf{F}\mathbf{x}$ với $\mathbf{F}$ là ma trận hằng số. Bộ lọc Kalman mở rộng (Extended Kalman Filter -- EKF)~\cite{thrun2005probabilistic,barshalom2001estimation} xử lý như sau:
+\begin{itemize}
+    \item Trạng thái được dự đoán bằng chính hàm phi tuyến, $\hat{\mathbf{x}}^{-}=f(\hat{\mathbf{x}})$.
+    \item Độ bất định $\mathbf{P}$ được tính bằng cách xấp xỉ hàm $f$ bởi một hàm tuyến tính ngay tại điểm đang xét (giống thay một đoạn đường cong nhỏ bằng tiếp tuyến). Hệ số của xấp xỉ này là ma trận $\mathbf{F}_k$ gồm các đạo hàm riêng của $f$ theo từng thành phần trạng thái (ma trận Jacobi):
+\end{itemize}
+\begin{equation}
+    \hat{\mathbf{x}}^{-}=f(\hat{\mathbf{x}}),
+    \qquad
+    \mathbf{P}^{-}=\mathbf{F}_k\mathbf{P}\mathbf{F}_k^{T}+\mathbf{Q}.
+    \label{eq:ugv_ekf}
+\end{equation}
+Ở đây $\mathbf{F}_k$ đóng vai trò của $\mathbf{F}$ trong bộ lọc tuyến tính, còn $\mathbf{Q}$ là hiệp phương sai của nhiễu gia tốc dọc và gia tốc góc. Nhờ $\mathbf{F}_k$, sai số về hướng $\psi$ và tốc độ quay $\omega$ được truyền thành sai số vị trí; đây là thông tin mà bộ lọc CV không có. Số đo vẫn là vị trí (tuyến tính theo trạng thái) nên bước hiệu chỉnh giữ nguyên các công thức~\eqref{eq:ugv_update_gain}--\eqref{eq:ugv_update_state}.
+
+Trong chương trình, $\mathbf{F}_k$ được tính bằng số: thay đổi nhẹ từng thành phần trạng thái rồi xem $f$ thay đổi bao nhiêu. Khi xe đứng yên, hướng $\psi$ không xác định, nên bộ lọc CV luôn chạy và EKF chỉ được khởi tạo từ trạng thái CV khi tốc độ vượt $0{,}25$~m/s; EKF bị bỏ khi tốc độ xuống dưới $0{,}12$~m/s.
+
+\subsubsection{Loại số đo sai}
+
+Đôi khi bộ phát hiện cho kết quả sai (ví dụ nhận nhầm marker), và số đo này lệch rất xa dự đoán. Trước khi hiệu chỉnh, bộ lọc kiểm tra sai khác $\mathbf{y}$ so với mức bất định cho phép $\mathbf{S}=\mathbf{H}\mathbf{P}^{-}\mathbf{H}^{T}+\mathbf{R}$:
+\begin{equation}
+    d^2=\mathbf{y}^{T}\mathbf{S}^{-1}\mathbf{y}.
+    \label{eq:ugv_mahalanobis}
+\end{equation}
+Đại lượng $d^2$ (bình phương khoảng cách Mahalanobis~\cite{mahalanobis1936}) cho biết số đo lệch khỏi dự đoán bao nhiêu lần so với mức dao động bình thường. Nếu $d^2>13{,}8$ (ngưỡng ứng với xác suất $99{,}9\%$ của phân phối $\chi^2$ hai bậc tự do) thì số đo bị loại. Nếu $5$ số đo liên tiếp bị loại, nhiều khả năng chính ước lượng đã sai, nên bộ lọc được khởi tạo lại từ số đo mới.
+
+\subsubsection{Đồng bộ thời gian và bù trễ}
+
+\paragraph{Đồng bộ ảnh.} Ảnh được chụp tại thời điểm $t_c$ nhưng đến bộ lọc muộn hơn một chút do xử lý ảnh (khoảng $20$~ms trong mô phỏng). Trong thời gian đó UAV đã di chuyển. Vì vậy vị trí marker trong hệ NED được tính bằng vị trí và tư thế của UAV đúng tại $t_c$ (nội suy từ lịch sử $2$~s gần nhất), và số đo được đưa vào bộ lọc theo mốc $t_c$. Số đo có mốc cũ hơn số đo đã xử lý thì bị bỏ.
+
+\paragraph{Bù trễ điều khiển.} Vòng điều khiển vận tốc của PX4 cũng có độ trễ: UAV phản ứng chậm hơn so với lệnh. Để bù, vận tốc feedforward được lấy ở thời điểm sớm hơn một chút so với hiện tại:
+\begin{equation}
+    \mathbf{v}_{ff}(t)=\hat{\mathbf{v}}_T(t+T_{lead}),\qquad T_{lead}=0{,}3~\text{s}.
+    \label{eq:ugv_lead}
+\end{equation}
+Khi xe đi thẳng, $\hat{\mathbf{v}}_T$ không đổi nên $T_{lead}$ không có tác dụng. Khi xe rẽ, bộ lọc CTRV dự đoán được vận tốc của xe sau $0{,}3$~s (vector vận tốc đã xoay), nên lệnh đi trước mục tiêu và bù được độ trễ; bộ lọc CV không làm được việc này.
+
+\subsubsection{Luật điều khiển bám và quy trình hạ cánh}
+\label{sec:ugv_dieu_khien}
+
+Lệnh vận tốc ngang gửi cho UAV gồm bốn thành phần, trong đó ba thành phần sau là bộ điều khiển PID~\cite{astrom1995pid}:
+\begin{equation}
+    \mathbf{v}_{cmd}=\underbrace{\mathbf{v}_{ff}}_{\text{feedforward}}+\underbrace{K_p\mathbf{e}}_{\text{tỉ lệ}}+\underbrace{K_i\!\int\mathbf{e}\,dt}_{\text{tích phân}}+\underbrace{K_d(\hat{\mathbf{v}}_T-\mathbf{v}_U)}_{\text{vi phân}},
+    \qquad \|\mathbf{v}_{cmd}\|\le v_{\max}.
+    \label{eq:ugv_cmd}
+\end{equation}
+Trong đó:
+\begin{itemize}
+    \item $\mathbf{v}_{ff}$: vận tốc của xe do bộ lọc ước lượng, giúp UAV bay cùng vận tốc với xe (mục~\ref{sec:ugv_sai_so_bam}).
+    \item $K_p\mathbf{e}$: sửa sai lệch vị trí $\mathbf{e}=\hat{\mathbf{p}}_T-\mathbf{p}_U$, lấy từ bộ lọc nên vẫn có giá trị khi chưa có ảnh mới.
+    \item $K_i\int\mathbf{e}\,dt$: triệt sai lệch nhỏ còn tồn tại lâu.
+    \item $K_d(\hat{\mathbf{v}}_T-\mathbf{v}_U)$: giảm dao động, vì phản ứng theo chênh lệch vận tốc giữa xe và UAV.
+    \item $v_{\max}$: giới hạn độ lớn của lệnh để bảo đảm an toàn.
+\end{itemize}
+Lệnh được đổi sang hệ thân FLU và gửi qua cầu nối PX4 như ở các chương trước; bộ bám và cầu nối đều khởi động ở trạng thái tắt. Hình~\ref{fig:ugv_so_do_khoi} là sơ đồ khối, Bảng~\ref{tab:ugv_tham_so} liệt kê các tham số.
+
+\begin{figure}[H]
+    \centering
+    \begin{tikzpicture}[font=\footnotesize, >=stealth, node distance=9mm and 7mm,
+        box/.style={draw, rounded corners=2pt, minimum height=10mm, minimum width=29mm, align=center, fill=gray!8}]
+        \node[box] (cam) {Camera\\hướng xuống};
+        \node[box, right=of cam] (det) {Nhận dạng ArUco\\và PnP};
+        \node[box, right=of det] (ned) {Đổi sang hệ NED\\(tư thế tại $t_c$)};
+        \node[box, below=of ned] (kf) {Bộ lọc\\KF hoặc EKF};
+        \node[box, left=of kf] (ctl) {Feedforward\\và PID};
+        \node[box, left=of ctl] (adp) {Cầu nối\\\texttt{cmd\_vel}};
+        \node[box, below=of ctl] (px4) {PX4\\(Offboard)};
+        \draw[->] (cam) -- (det);
+        \draw[->] (det) -- node[above] {$\mathbf{t}_{M}$} (ned);
+        \draw[->] (ned) -- node[right] {$\mathbf{z}_k$} (kf);
+        \draw[->] (kf) -- node[above] {$\hat{\mathbf{p}}_T,\hat{\mathbf{v}}_T$} (ctl);
+        \draw[->] (ctl) -- node[above] {$\mathbf{v}_{cmd}$} (adp);
+        \draw[->] (adp.south) |- (px4.west);
+        \draw[->] (px4.east) -| node[pos=0.25, above] {vị trí, tư thế UAV} (ned.east |- ned.south) ;
+    \end{tikzpicture}
+    \caption{Sơ đồ khối bám và hạ cánh lên UGV. Vị trí và tư thế của UAV từ PX4 được dùng để đổi vị trí marker sang hệ NED tại thời điểm chụp ảnh.}
+    \label{fig:ugv_so_do_khoi}
+\end{figure}
+
+\paragraph{Các trạng thái bám.} Bộ bám có bốn trạng thái, chuyển đổi theo thời gian mất marker $a$ (tính từ lần cuối thấy marker) và độ bất định vị trí $\sigma_p$ của bộ lọc (Hình~\ref{fig:ugv_trang_thai}a):
+\begin{itemize}
+    \item \texttt{SEARCH}: chờ ba khung hình hợp lệ liên tiếp rồi mới bám.
+    \item \texttt{TRACKING}: bình thường, vừa thấy marker ($a\le0{,}3$~s).
+    \item \texttt{COASTING}: mất marker tạm thời ($0{,}3<a\le1{,}5$~s), UAV vẫn tiếp tục bám xe.
+    \item \texttt{REACQUIRE}: mất lâu ($a>1{,}5$~s hoặc $\sigma_p>0{,}6$~m), UAV leo lên $3$~m để nhìn rộng hơn và tìm lại marker; quá $3$~s không thấy thì xóa bộ lọc và tìm lại từ đầu.
+\end{itemize}
+
+\paragraph{Các pha hạ cánh.} Lệnh hạ chỉ được nhận khi đang ở \texttt{TRACKING}. Sau đó có ba pha (Hình~\ref{fig:ugv_trang_thai}b):
+\begin{itemize}
+    \item \texttt{APPROACH}: UAV vừa bám vừa hạ chậm (tối đa $0{,}35$~m/s), nhưng chỉ hạ khi sai lệch ngang $e$ nhỏ hơn $\max(0{,}15,\;0{,}2h)$~m, trong đó $h$ là độ cao so với mặt kiện hàng. Giới hạn tăng theo $h$ vì ở trên cao một sai lệch nhỏ chưa làm marker rời khỏi ảnh. Nếu xuống dưới $1{,}0$~m mà mất số đo thì UAV leo lên ngay, vì ở độ cao này camera chỉ nhìn thấy một vùng nhỏ trên sàn xe.
+    \item \texttt{COMMIT}: bắt đầu khi $h\le0{,}6$~m, $e\le0{,}10$~m và vận tốc tương đối với xe $\le0{,}25$~m/s. UAV hạ liền một mạch với tốc độ $0{,}35$~m/s, vẫn bám theo xe. Nếu $e>0{,}22$~m hoặc quá $4$~s chưa chạm thì hủy và leo lên.
+    \item \texttt{TOUCHDOWN}: bắt đầu khi càng đáp chạm sàn xe; bộ điều khiển yêu cầu disarm.
+\end{itemize}
+
+\begin{figure}[H]
+    \centering
+    \begin{tikzpicture}[font=\footnotesize, >=stealth, node distance=8mm,
+        st/.style={draw, rounded corners=2pt, minimum height=7mm, minimum width=24mm, align=center, fill=gray!8}]
+        \node[st] (s1) {\texttt{SEARCH}};
+        \node[st, right=14mm of s1] (s2) {\texttt{TRACKING}};
+        \node[st, right=14mm of s2] (s3) {\texttt{COASTING}};
+        \node[st, below=9mm of s3] (s4) {\texttt{REACQUIRE}};
+        \draw[->] (s1) -- node[above] {$3$ khung} (s2);
+        \draw[->] ([yshift=2mm]s2.east) -- node[above] {$a>0{,}3$} ([yshift=2mm]s3.west);
+        \draw[->] ([yshift=-2mm]s3.west) -- node[below] {$a\le0{,}3$} ([yshift=-2mm]s2.east);
+        \draw[->] (s3) -- node[right] {$a>1{,}5$} (s4);
+        \draw[->] (s4.west) -| node[pos=0.2, above] {thấy lại} (s2.south);
+        \node[above=4mm of s2] {(a) Trạng thái bám};
+        \node[st, below=22mm of s1] (l1) {\texttt{APPROACH}};
+        \node[st, right=14mm of l1] (l2) {\texttt{COMMIT}};
+        \node[st, right=14mm of l2] (l3) {\texttt{TOUCHDOWN}};
+        \draw[->] (l1) -- node[above] {$h\le0{,}6$, $e\le0{,}10$} (l2);
+        \draw[->] (l2) -- node[above] {chạm sàn} (l3);
+        \draw[->] (l2.south) -- ++(0,-5mm) -| node[pos=0.25, below] {hủy: $e>0{,}22$ hoặc quá $4$~s} (l1.south);
+        \node[above=4mm of l2] {(b) Pha hạ cánh};
+    \end{tikzpicture}
+    \caption{Máy trạng thái của bộ bám (a) và của quy trình hạ cánh (b). $a$ là thời gian mất marker (s), $e$ sai lệch ngang (m), $h$ độ cao so với mặt kiện hàng (m).}
+    \label{fig:ugv_trang_thai}
+\end{figure}
+
+\begin{table}[H]
+    \centering
+    \small
+    \caption{Tham số của bộ lọc và bộ bám dùng trong thực nghiệm}
+    \label{tab:ugv_tham_so}
+    \begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{0.34\textwidth} >{\centering\arraybackslash}p{0.17\textwidth} X}
+        \toprule
+        \textbf{Tham số} & \textbf{Giá trị} & \textbf{Ghi chú} \\
+        \midrule
+        $\sigma_a$, $\sigma_\alpha$ & $2{,}0$ m/s$^2$, $2{,}0$ rad/s$^2$ & Nhiễu gia tốc và gia tốc góc của bộ lọc \\
+        $\sigma_z$ & $0{,}02+0{,}02\,d$ m & Nhiễu số đo vị trí theo khoảng cách $d$ \\
+        Ngưỡng $d^2$, số lần loại & $13{,}8$; $5$ & Loại ngoại lai và khởi tạo lại \\
+        $K_p$, $K_i$, $K_d$ & $1{,}5$; $0{,}1$; $0{,}3$ & PID trên sai lệch vị trí \\
+        $v_{\max}$, $T_{lead}$ & $2{,}5$ m/s; $0{,}3$ s & Giới hạn vận tốc, thời gian đi trước \\
+        Thời gian mất marker: các ngưỡng & $0{,}3$ s; $1{,}5$ s & Ngưỡng \texttt{TRACKING}, \texttt{COASTING} \\
+        Độ cao tìm kiếm & $3{,}0$ m & Khi ở \texttt{REACQUIRE} \\
+        Vận tốc hạ, leo & $0{,}35$ m/s; $0{,}5$ m/s & Pha \texttt{APPROACH}, \texttt{COMMIT} và khi mất số đo \\
+        Ngưỡng \texttt{COMMIT} & $h\le0{,}6$ m; $e\le0{,}10$ m & Cùng vận tốc tương đối $\le0{,}25$ m/s \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+%==================================================================
+\subsection{Thực nghiệm và kết quả}
+\label{sec:ugv_thuc_nghiem}
+%==================================================================
+
+\subsubsection{Thiết lập thực nghiệm}
+
+\paragraph{Mô hình UGV và kịch bản.} UGV trong Gazebo có sàn $1{,}2\times1{,}0$~m ở độ cao $0{,}30$~m, mang marker ID~0 cạnh $25$~cm và ID~1 cạnh $8$~cm trên kiện hàng $5$~cm, cách nhau $0{,}215$~m như ở Chương~4. Xe tăng tốc với gia tốc $0{,}5$~m/s$^2$ đến vận tốc đặt rồi giữ không đổi. Có hai kiểu đường chạy (Hình~\ref{fig:ugv_duong_chay}): đi thẳng, và vòng có góc rẽ gồm đoạn thẳng $4$~m nối với cung $90^\circ$ bán kính $4$~m, lặp lại. Ở $0{,}5$, $1{,}0$ và $1{,}5$~m/s, tốc độ quay của xe trên cung là $7{,}2$, $14{,}3$ và $21{,}5^\circ$/s. Bảy kịch bản gồm: đứng yên (\texttt{static}), đi thẳng \texttt{line05}, \texttt{line10}, \texttt{line15} và đi vòng \texttt{turn05}, \texttt{turn10}, \texttt{turn15} (số chỉ vận tốc $0{,}5$, $1{,}0$, $1{,}5$~m/s).
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{images/ugv_moving/05-duong-chay-ugv.png}
+    \caption{Hai kiểu đường chạy của UGV: đi thẳng và vòng có góc rẽ (đường xám). Điểm xuất phát cách vị trí cất cánh của UAV $2$~m về phía Đông.}
+    \label{fig:ugv_duong_chay}
+\end{figure}
+
+\paragraph{Quy trình mỗi lần chạy.} UAV cất cánh lên $2{,}5$~m, bay đến phía trên xe và bật bộ bám. Khi trạng thái là \texttt{TRACKING}, sau $2$~s xe bắt đầu chạy. UAV bám $10$~s rồi nhận lệnh hạ; nếu không chạm sàn trong $45$~s thì lần chạy bị tính là thất bại. Một lần chạy \emph{thành công} khi UAV nằm trên sàn xe và đã disarm. Mỗi tổ hợp kịch bản và bộ lọc được chạy $5$ lần, tổng cộng $7\times3\times5=105$ lần. Vị trí thật của xe và UAV lấy từ Gazebo chỉ để đánh giá, bộ điều khiển không đọc các giá trị này.
+
+\paragraph{Chỉ số đánh giá.} \emph{RMSE bám} là căn bậc hai của trung bình bình phương khoảng cách ngang giữa UAV và điểm hạ (tâm ID~1) trong $10$~s bám, tính từ lúc xe chạy, gồm cả đoạn xe tăng tốc. \emph{Lệch khi chạm} là khoảng cách ngang giữa tâm UAV và điểm hạ tại lần tiếp xúc đầu tiên. \emph{Vận tốc tương đối} là độ lớn vận tốc ngang của UAV so với sàn xe, trung bình trong $0{,}15$~s trước khi chạm. \emph{Thời gian hạ} tính từ lệnh hạ đến lần tiếp xúc đầu tiên. Sai số của bộ lọc được tính so với vị trí và vận tốc thật của xe.
+
+\paragraph{Cấu hình mô phỏng.} Camera và bộ phát hiện ArUco~\cite{garrido2014aruco} như ở Chương~4 ($640\times480$, $15$~khung/s, bộ phát hiện xử lý đến $30$~khung/s). Để UAV theo kịp xe, các giới hạn của cầu nối PX4 được nâng trong mô phỏng: vận tốc ngang $2{,}5$~m/s, gia tốc $3{,}0$~m/s$^2$, và tham số PX4 \texttt{MPC\_XY\_VEL\_P\_ACC} đặt $3{,}0$ (mặc định $1{,}8$). Có hai điểm khác với quy trình trên UAV thật. Thứ nhất, để chạy $105$ lần không cần người, thao tác arm, cất cánh và yêu cầu Offboard được một script mô phỏng thực hiện; script nằm ngoài các gói ROS, chỉ chạy khi có cờ riêng và không dùng được cho phần cứng. Thứ hai, trên xe đang chạy PX4 có thể không báo \texttt{landed}, nên profile mô phỏng cho phép bộ điều khiển yêu cầu disarm ngay sau khi xác nhận chạm sàn.
+
+\subsubsection{Hạ cánh lên UGV đi thẳng}
+\label{sec:ugv_thang}
+
+Kịch bản đơn giản nhất là xe đi thẳng đều. Hình~\ref{fig:ugv_gazebo_thang} là chuỗi $12$ ảnh từ camera quan sát đi theo xe, lần chạy với EKF ở $1{,}0$~m/s. Ảnh $1$ chụp trước lệnh hạ $0{,}6$~s: UAV đang ở độ cao khoảng $2$~m trên điểm hạ. Độ cao giảm đều với tốc độ khoảng $0{,}3$~m/s đến $h\approx0{,}6$~m (ảnh $8$), sau đó UAV chuyển sang \texttt{COMMIT}, hạ tiếp và chạm sàn ở ảnh $12$. Xe chuyển động liên tục suốt chuỗi ảnh nhưng UAV luôn nằm phía trên kiện hàng.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.85\textwidth]{images/ugv_moving/05-gazebo-ha-canh-thang-1m.png}
+    \caption{Chuỗi ảnh hạ cánh lên UGV đi thẳng $1{,}0$~m/s với EKF (CTRV), camera quan sát đi theo xe. $t$ tính từ lúc có lệnh hạ, $h$ là độ cao của UAV so với mặt sàn xe.}
+    \label{fig:ugv_gazebo_thang}
+\end{figure}
+
+Hình~\ref{fig:ugv_bam_thang} trình bày một lần chạy ở mỗi vận tốc. Vận tốc ước lượng của bộ lọc (đường xanh lục) hội tụ về vận tốc thật của xe (đường xám) sau khoảng $1$--$2$~s kể từ lúc xe tăng tốc xong, và sau đó chỉ dao động nhỏ quanh giá trị thật. UAV (đường xanh dương) đạt vận tốc của xe sau một đoạn vượt quá vận tốc xe ở đầu lần chạy, do xe tăng tốc ngay khi UAV còn đứng yên; lệch ngang trong đoạn này đạt $25$--$35$~cm. Sau đoạn này lệch ngang giữ dưới khoảng $10$~cm ở cả ba vận tốc. Độ cao giữ ổn định ở $2$~m trong lúc bám, rồi giảm đều sau lệnh hạ.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\textwidth]{images/ugv_moving/05-bam-thang-ctrv.png}
+    \caption{Bám và hạ cánh lên UGV đi thẳng ở $0{,}5$, $1{,}0$ và $1{,}5$~m/s với EKF. Hàng trên: tốc độ của xe, ước lượng của bộ lọc và UAV; hàng giữa: lệch ngang giữa UAV và điểm hạ; hàng dưới: độ cao so với sàn xe. Đường đứt nét: lệnh hạ; đường chấm: \texttt{COMMIT}; đường liền: chạm sàn.}
+    \label{fig:ugv_bam_thang}
+\end{figure}
+
+Bảng~\ref{tab:ugv_thang} tổng hợp $45$ lần chạy ở ba vận tốc (mỗi ô $5$ lần). Cả KF và EKF đều hạ thành công $30/30$ lần, với lệch khi chạm trung bình từ $1{,}6$ đến $6{,}0$~cm và vận tốc tương đối từ $2{,}3$ đến $8{,}6$~cm/s. Kích thước kiện hàng là $8$~cm nên lệch này vẫn nằm trong kiện. Một lần của KF ở $1{,}5$~m/s lệch $18{,}2$~cm làm độ lệch chuẩn của ô này lớn. RMSE bám tăng từ khoảng $8$ lên $15$~cm khi vận tốc xe tăng từ $0{,}5$ lên $1{,}5$~m/s.
+
+Cấu hình không lọc không hạ được lần nào ($0/15$). RMSE bám của cấu hình này ở $0{,}5$~m/s là $34$~cm, phù hợp với sai lệch dừng $0{,}33$~m dự đoán từ phương trình~\eqref{eq:ugv_ess}. Ở $1{,}0$~m/s RMSE là $104$~cm, lớn hơn giá trị $0{,}67$~m của phương trình đó vì UAV tụt sau đến mức marker ra khỏi ảnh. Ở $1{,}5$~m/s UAV mất mục tiêu ngay khi bám và không còn đủ điều kiện nhận lệnh hạ.
+
+\begin{table}[H]
+    \centering
+    \small
+    \caption{Kết quả hạ cánh lên UGV đứng yên và đi thẳng (mỗi ô $5$ lần; trung bình$\pm$độ lệch chuẩn mẫu)}
+    \label{tab:ugv_thang}
+    \begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{0.12\textwidth} >{\raggedright\arraybackslash}p{0.13\textwidth} >{\centering\arraybackslash}X >{\centering\arraybackslash}X >{\centering\arraybackslash}X >{\centering\arraybackslash}X >{\centering\arraybackslash}X}
+        \toprule
+        \textbf{Vận tốc} & \textbf{Bộ lọc} & \textbf{Thành công} & \textbf{RMSE bám (cm)} & \textbf{Lệch khi chạm (cm)} & \textbf{Vận tốc tương đối (cm/s)} & \textbf{Thời gian hạ (s)} \\
+        \midrule
+        \multirow{3}{*}{Đứng yên} & Không lọc & 5/5 & 1,7 & 0,7$\pm$0,4 & 1,2$\pm$0,4 & 8,1$\pm$0,5 \\
+         & KF (CV) & 5/5 & 1,8 & 1,2$\pm$0,2 & 2,1$\pm$0,6 & 7,7$\pm$0,4 \\
+         & EKF (CTRV) & 5/5 & 1,6 & 1,9$\pm$0,7 & 2,9$\pm$1,5 & 8,0$\pm$0,3 \\
+        \midrule
+        \multirow{3}{*}{$0{,}5$ m/s} & Không lọc & 0/5 & 34,0 & -- & -- & -- \\
+         & KF (CV) & 5/5 & 7,9 & 1,8$\pm$0,9 & 2,6$\pm$1,0 & 8,0$\pm$0,4 \\
+         & EKF (CTRV) & 5/5 & 8,6 & 2,5$\pm$1,5 & 7,6$\pm$4,1 & 8,2$\pm$0,3 \\
+        \midrule
+        \multirow{3}{*}{$1{,}0$ m/s} & Không lọc & 0/5 & 103,5 & -- & -- & -- \\
+         & KF (CV) & 5/5 & 11,6 & 1,6$\pm$1,2 & 2,3$\pm$1,4 & 7,8$\pm$0,2 \\
+         & EKF (CTRV) & 5/5 & 12,6 & 2,6$\pm$0,8 & 6,2$\pm$5,0 & 9,1$\pm$2,0 \\
+        \midrule
+        \multirow{3}{*}{$1{,}5$ m/s} & Không lọc & 0/5 & 3113 & -- & -- & -- \\
+         & KF (CV) & 5/5 & 14,6 & 6,0$\pm$6,9 & 3,4$\pm$3,4 & 8,3$\pm$1,0 \\
+         & EKF (CTRV) & 5/5 & 14,5 & 3,3$\pm$1,2 & 8,6$\pm$3,3 & 7,7$\pm$0,1 \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+Khi xe đi thẳng, KF cho kết quả tương đương hoặc nhỉnh hơn EKF: lệch khi chạm nhỏ hơn ở ba trong bốn mức vận tốc và vận tốc tương đối nhỏ hơn ở cả bốn mức. Điều này phù hợp với lý thuyết, vì mô hình CV đúng với chuyển động thẳng đều và có ít thành phần trạng thái cần ước lượng hơn. EKF chưa mang lại lợi ích ở nhóm kịch bản này.
+
+\subsubsection{Hạ cánh lên UGV rẽ}
+\label{sec:ugv_re}
+
+Với đường vòng, UGV đi qua các cung rẽ trong lúc UAV hạ. Ở các lần chạy EKF, hướng của xe đổi $56$--$59^\circ$ ở $0{,}5$~m/s, $60$--$103^\circ$ ở $1{,}0$~m/s và $117$--$246^\circ$ ở $1{,}5$~m/s trong khoảng từ lệnh hạ đến khi chạm. Tại thời điểm chạm, tốc độ quay của xe là $7{,}2^\circ$/s ở $0{,}5$~m/s, $14{,}3^\circ$/s ở $1{,}0$~m/s (một lần $2{,}9^\circ$/s) và $21{,}5^\circ$/s ở $1{,}5$~m/s. Như vậy UAV chạm sàn khi xe đang rẽ gần như ở mọi lần chạy.
+
+Hình~\ref{fig:ugv_gazebo_re} là chuỗi ảnh Gazebo của lần chạy EKF ở $1{,}5$~m/s, vận tốc cao nhất. Ở các ảnh $1$--$8$ UAV giảm độ cao từ $2{,}09$ xuống $0{,}45$~m trong khi xe đang quay. Từ ảnh $9$ đến $12$ UAV giảm từ $0{,}31$ xuống $0{,}00$~m, càng đáp tiếp xúc với sàn ở ảnh cuối. Hình~\ref{fig:ugv_camera_duoi} là ảnh của camera hướng xuống trên UAV trong cùng lần chạy: sàn xe xoay trong ảnh theo hướng rẽ, marker ID~0 và ID~1 lớn dần; ở $h=0{,}32$~m ID~0 đã choán gần nửa ảnh và ở $h=0{,}13$~m chỉ còn ID~1 trong ảnh. Trường nhìn nhỏ ở độ cao thấp là lý do UAV phải bám chính xác ở pha cuối.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.85\textwidth]{images/ugv_moving/05-gazebo-ha-canh-re-1m5.png}
+    \caption{Chuỗi ảnh hạ cánh lên UGV rẽ $1{,}5$~m/s với EKF (CTRV), camera quan sát đi theo xe. Trong khoảng ảnh này xe đi qua một cung rẽ.}
+    \label{fig:ugv_gazebo_re}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.85\textwidth]{images/ugv_moving/05-camera-duoi-re-1m5.png}
+    \caption{Ảnh của camera hướng xuống trên UAV trong cùng lần chạy ở Hình~\ref{fig:ugv_gazebo_re}.}
+    \label{fig:ugv_camera_duoi}
+\end{figure}
+
+Hình~\ref{fig:ugv_bam_re} cho thấy ba lần chạy EKF ở $0{,}5$, $1{,}0$ và $1{,}5$~m/s. Vận tốc ước lượng bám sát vận tốc thật trong cả ba trường hợp, kể cả khi xe đổi hướng. Lệch ngang ở $0{,}5$~m/s giữ quanh $3$--$5$~cm; ở $1{,}0$ và $1{,}5$~m/s lệch dao động mạnh hơn, đạt khoảng $20$--$40$~cm. Ở $1{,}0$~m/s trong lần chạy này, UAV leo lên khoảng $0{,}2$~m giữa chừng (độ cao tăng từ $0{,}33$ lên $0{,}55$~m) rồi hạ tiếp; theo thiết kế ở mục~\ref{sec:ugv_dieu_khien}, UAV leo khi mất số đo hoặc sai lệch vượt ngưỡng ở độ cao thấp. Ở $1{,}5$~m/s độ cao giảm chậm lại quanh $0{,}3$~m trước khi chạm.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\textwidth]{images/ugv_moving/05-bam-re-ctrv.png}
+    \caption{Bám và hạ cánh lên UGV rẽ ở $0{,}5$, $1{,}0$ và $1{,}5$~m/s với EKF; cách đọc như Hình~\ref{fig:ugv_bam_thang}.}
+    \label{fig:ugv_bam_re}
+\end{figure}
+
+Bảng~\ref{tab:ugv_re} cho thấy sự khác biệt giữa các bộ lọc khi xe rẽ. Ở $0{,}5$~m/s KF và EKF cho kết quả như nhau ($5/5$, lệch $3{,}5$ và $2{,}8$~cm). Ở $1{,}0$~m/s KF chỉ hạ được $2/5$ lần; hai lần UAV không hạ được trong $45$~s và một lần kết thúc ngoài sàn xe. Ở $1{,}5$~m/s KF thất bại cả $5$ lần, còn EKF hạ được $5/5$ lần với lệch $5{,}8$~cm. Tổng cộng ở ba mức vận tốc rẽ, EKF thành công $15/15$ lần, KF $7/15$ lần và cấu hình không lọc $0/15$ lần.
+
+\begin{table}[H]
+    \centering
+    \small
+    \caption{Kết quả hạ cánh lên UGV rẽ (mỗi ô $5$ lần; trung bình$\pm$độ lệch chuẩn mẫu)}
+    \label{tab:ugv_re}
+    \begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{0.12\textwidth} >{\raggedright\arraybackslash}p{0.13\textwidth} >{\centering\arraybackslash}X >{\centering\arraybackslash}X >{\centering\arraybackslash}X >{\centering\arraybackslash}X >{\centering\arraybackslash}X}
+        \toprule
+        \textbf{Vận tốc} & \textbf{Bộ lọc} & \textbf{Thành công} & \textbf{RMSE bám (cm)} & \textbf{Lệch khi chạm (cm)} & \textbf{Vận tốc tương đối (cm/s)} & \textbf{Thời gian hạ (s)} \\
+        \midrule
+        \multirow{3}{*}{$0{,}5$ m/s} & Không lọc & 0/5 & 33,8 & -- & -- & -- \\
+         & KF (CV) & 5/5 & 8,3 & 3,5$\pm$0,4 & 4,3$\pm$1,9 & 8,0$\pm$0,5 \\
+         & EKF (CTRV) & 5/5 & 8,3 & 2,8$\pm$1,6 & 3,7$\pm$2,0 & 7,8$\pm$0,4 \\
+        \midrule
+        \multirow{3}{*}{$1{,}0$ m/s} & Không lọc & 0/5 & 110,9 & -- & -- & -- \\
+         & KF (CV) & 2/5 & 14,8 & 17,1$\pm$4,5 & 7,1$\pm$5,4 & 7,3$\pm$0,0 \\
+         & EKF (CTRV) & 5/5 & 12,5 & 11,0$\pm$10,6 & 5,8$\pm$7,6 & 8,9$\pm$1,5 \\
+        \midrule
+        \multirow{3}{*}{$1{,}5$ m/s} & Không lọc & 0/5 & 854,5 & -- & -- & -- \\
+         & KF (CV) & 0/5 & 23,6 & -- & -- & -- \\
+         & EKF (CTRV) & 5/5 & 20,0 & 5,8$\pm$3,1 & 6,6$\pm$2,6 & 10,7$\pm$3,7 \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+Ở $1{,}0$~m/s lệch khi chạm của EKF có độ lệch chuẩn lớn ($11{,}0\pm10{,}6$~cm) vì một lần chạm cách điểm hạ $29{,}6$~cm; lần này UAV vẫn nằm trên sàn xe nên được tính thành công, nhưng đã ra ngoài kiện hàng. Trung vị của lệch khi chạm ở ô này là $6{,}1$~cm. Cần chú ý tiêu chí thành công trong chương này chỉ yêu cầu UAV nằm trên sàn xe, chưa yêu cầu nằm đúng vị trí kiện hàng.
+
+\paragraph{So sánh KF và EKF ở $1{,}5$~m/s.} Hình~\ref{fig:ugv_cv_ctrv} đặt hai lần chạy cạnh nhau. Trong $15$~s đầu, sai số vị trí của hai bộ lọc tương đương (khoảng $10$--$20$~cm) và UAV bám xe với lệch ngang nhỏ hơn $45$~cm. Lệnh hạ được đưa ra ở giây thứ $10$. Ở lần chạy của KF, bộ bám phải chuyển sang \texttt{REACQUIRE} hai lần ($t=15{,}9$ và $19{,}5$~s sau khi xe chạy) vì mất marker ở độ cao thấp. Sai số vị trí của KF sau đó tăng nhanh vượt $1$~m và UAV bay thẳng ra khỏi quỹ đạo (Hình~\ref{fig:ugv_cv_ctrv}a), trong khi xe tiếp tục rẽ. Nguyên nhân là mô hình CV coi xe đi thẳng theo hướng cuối cùng nên sai lệch tăng khi xe đổi hướng. Ở lần chạy EKF UAV vẫn đuổi kịp xe sau khi hạ và chạm sàn ở giây thứ $19$.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.9\textwidth]{images/ugv_moving/05-cv-ctrv-re-1m5.png}
+    \caption{KF (CV) và EKF (CTRV) ở kịch bản rẽ $1{,}5$~m/s: (a) quỹ đạo; (b) sai số vị trí và vận tốc của bộ lọc so với xe thật và lệch ngang của UAV. Đường của KF dừng lại sau khi UAV rời xa xe; dấu $\times$ là điểm cuối của mỗi lần chạy.}
+    \label{fig:ugv_cv_ctrv}
+\end{figure}
+
+Hình~\ref{fig:ugv_quy_dao_3} đặt quỹ đạo của UAV với ba cấu hình ở $1{,}0$ và $1{,}5$~m/s. Cấu hình không lọc ở $1{,}0$~m/s đi theo xe trọn một vòng nhưng không hạ được; ở $1{,}5$~m/s UAV bị bỏ lại ở góc rẽ đầu tiên. Quỹ đạo của KF ở $1{,}5$~m/s rời khỏi xe sau góc rẽ thứ hai.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.85\textwidth]{images/ugv_moving/05-quy-dao-ba-bo-loc.png}
+    \caption{Quỹ đạo của UAV (màu) và UGV (xám) với ba cấu hình ở kịch bản rẽ $1{,}0$ và $1{,}5$~m/s. Chấm: chạm sàn xe; dấu $\times$: thất bại.}
+    \label{fig:ugv_quy_dao_3}
+\end{figure}
+
+\subsubsection{Tổng hợp và so sánh ba cấu hình}
+
+Hình~\ref{fig:ugv_ti_le} và Bảng~\ref{tab:ugv_tong_hop} tổng hợp $105$ lần chạy. Cấu hình không lọc chỉ hạ được khi xe đứng yên ($5/35$). KF hạ được $27/35$ lần, thất bại chủ yếu ở kịch bản rẽ nhanh. EKF hạ được $35/35$ lần. Trong $38$ lần thất bại, $32$ lần (cấu hình không lọc $25$, KF $7$) hết $45$~s mà chưa hạ được, $5$ lần không lọc ở $1{,}5$~m/s đi thẳng mất mục tiêu khi đang bám, và $1$ lần của KF kết thúc ngoài sàn xe.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\textwidth]{images/ugv_moving/05-ti-le-thanh-cong.png}
+    \caption{Tỉ lệ hạ cánh thành công theo kịch bản và bộ lọc ($5$ lần mỗi cột).}
+    \label{fig:ugv_ti_le}
+\end{figure}
+
+\begin{table}[H]
+    \centering
+    \small
+    \caption{Tổng hợp theo bộ lọc, trên các lần thành công (mô phỏng)}
+    \label{tab:ugv_tong_hop}
+    \begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{0.28\textwidth} >{\centering\arraybackslash}X >{\centering\arraybackslash}X >{\centering\arraybackslash}X}
+        \toprule
+        \textbf{Chỉ tiêu} & \textbf{Không lọc} & \textbf{KF (CV)} & \textbf{EKF (CTRV)} \\
+        \midrule
+        Số lần thành công & $5/35$ & $27/35$ & $35/35$ \\
+        Trong đó xe chuyển động & $0/30$ & $22/30$ & $30/30$ \\
+        Lệch khi chạm, trung vị (cm) & 0,7 & 2,6 & 3,3 \\
+        Lệch khi chạm, lớn nhất (cm) & 1,2 & 20,3 & 29,6 \\
+        Số lần lệch khi chạm $\le5$~cm & $5$ & $24$ & $29$ \\
+        Vận tốc tương đối khi chạm, trung vị (cm/s) & 1,4 & 2,5 & 5,1 \\
+        Thời gian hạ trung bình (s) & 8,1 & 7,9 & 8,6 \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+Trong số các lần thành công, KF có lệch khi chạm và vận tốc tương đối nhỏ hơn EKF ở trung vị ($2{,}6$ so với $3{,}3$~cm, $2{,}5$ so với $5{,}1$~cm/s), do KF phần lớn thành công ở các kịch bản dễ (đứng yên, đi thẳng, rẽ chậm). Số lần của EKF nhiều hơn vì nó hạ được cả hai kịch bản rẽ nhanh. Với tất cả lần chạy EKF, vận tốc tương đối khi chạm không vượt $19{,}2$~cm/s.
+
+Hình~\ref{fig:ugv_diem_cham} vẽ vị trí chạm sàn trong hệ tọa độ của xe: các điểm chạm của EKF tập trung quanh kiện hàng, chỉ một điểm cách điểm hạ xa hơn $15$~cm ($29{,}6$~cm); với KF có hai điểm ($18{,}2$ và $20{,}3$~cm).
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.97\textwidth]{images/ugv_moving/05-diem-cham-tren-san.png}
+    \caption{Vị trí chạm sàn của các lần thành công trong hệ tọa độ của xe, gồm mọi kịch bản. Khung lớn là sàn xe, khung nhỏ là kiện hàng ($8$~cm) và khung vuông bên trái là marker ID~0.}
+    \label{fig:ugv_diem_cham}
+\end{figure}
+
+\subsubsection{Chất lượng ước lượng của bộ lọc}
+
+Bảng~\ref{tab:ugv_uoc_luong} so sánh sai số của hai bộ lọc với vị trí và vận tốc thật của xe, tính từ lúc xe chạy đến lúc chạm sàn (trung vị năm lần). Ở các kịch bản đi thẳng và rẽ $0{,}5$~m/s hai bộ lọc có cùng mức sai số: khoảng $2$--$5$~cm về vị trí và $5$--$6$~cm/s về vận tốc. Khi rẽ $1{,}0$~m/s EKF cho sai số nhỏ hơn ($3{,}8$ so với $7{,}2$~cm; $8{,}2$ so với $10{,}4$~cm/s). Khi rẽ $1{,}5$~m/s chênh lệch lớn: $5{,}0$ so với $83{,}5$~cm và $13{,}4$ so với $51{,}4$~cm/s. Con số của KF ở mức $1{,}5$~m/s bao gồm cả đoạn UAV đã mất xe nên không phản ánh sai số khi marker còn trong ảnh; Hình~\ref{fig:ugv_cv_ctrv}b cho thấy trước khi mất xe hai bộ lọc cùng mức.
+
+\begin{table}[H]
+    \centering
+    \small
+    \caption{Sai số của bộ lọc so với vị trí và vận tốc thật của UGV (trung vị năm lần)}
+    \label{tab:ugv_uoc_luong}
+    \begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{0.2\textwidth} >{\centering\arraybackslash}X >{\centering\arraybackslash}X >{\centering\arraybackslash}X >{\centering\arraybackslash}X}
+        \toprule
+        \multirow{2}{*}{\textbf{Kịch bản}} & \multicolumn{2}{c}{\textbf{RMSE vị trí (cm)}} & \multicolumn{2}{c}{\textbf{RMSE vận tốc (cm/s)}} \\
+        \cmidrule(lr){2-3} \cmidrule(lr){4-5}
+         & KF (CV) & EKF (CTRV) & KF (CV) & EKF (CTRV) \\
+        \midrule
+        Thẳng $0{,}5$ m/s & 1,9 & 1,8 & 4,7 & 5,5 \\
+        Thẳng $1{,}0$ m/s & 3,6 & 3,2 & 4,9 & 6,1 \\
+        Thẳng $1{,}5$ m/s & 4,6 & 4,7 & 5,6 & 6,0 \\
+        Rẽ $0{,}5$ m/s & 1,8 & 1,8 & 4,8 & 4,9 \\
+        Rẽ $1{,}0$ m/s & 7,2 & 3,8 & 10,4 & 8,2 \\
+        Rẽ $1{,}5$ m/s & 83,5 & 5,0 & 51,4 & 13,4 \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+\subsubsection{Giới hạn của kết quả}
+\label{sec:ugv_han_che}
+
+\begin{itemize}
+    \item \textbf{Chỉ có mô phỏng.} Camera mô phỏng không nhiễu ảnh, không nhòe chuyển động, ánh sáng không đổi; sàn xe phẳng và không rung; chưa có gió. Các tham số bộ lọc và bộ điều khiển cần hiệu chỉnh lại khi bay thật.
+    \item \textbf{Tham số được chỉnh trên chính các kịch bản đánh giá}, chủ yếu cho KF và EKF, nên kết quả ngoài các kịch bản này có thể kém hơn.
+    \item \textbf{Mỗi ô chỉ có $5$ lần chạy.} Số liệu đủ để so sánh xu hướng giữa các bộ lọc, chưa đủ để kết luận thống kê.
+    \item \textbf{Thành công nghĩa là nằm trên sàn xe.} Một lần của EKF chạm cách điểm hạ $29{,}6$~cm, ngoài kiện hàng. Việc gắp hàng sau khi hạ chưa được mô phỏng.
+    \item \textbf{Quy trình khác thực tế.} Script mô phỏng tự arm, cất cánh và vào Offboard; bộ điều khiển được phép disarm ngay khi chạm sàn. Trên UAV thật các bước này vẫn do người điều khiển và PX4 thực hiện.
+
+\end{itemize}
+
+\subsubsection{Tóm tắt chương}
+
+Chương này mở rộng bài toán hạ cánh sang UGV chuyển động $0{,}5$--$1{,}5$~m/s. Điều khiển chỉ dựa vào sai lệch vị trí để UAV tụt lại sau xe một đoạn tỉ lệ với vận tốc nên cần ước lượng vận tốc của xe, và bộ lọc Kalman đảm nhận việc đó. Trong $105$ lần chạy mô phỏng, cấu hình không lọc hạ được $5/35$ lần (chỉ khi xe đứng yên), KF vận tốc không đổi $27/35$ lần và EKF chuyển động tròn $35/35$ lần. KF đủ dùng khi xe đi thẳng hoặc rẽ chậm; EKF cần thiết khi xe rẽ nhanh ($1{,}0$ và $1{,}5$~m/s). Kết quả mới là mô phỏng; các khác biệt so với phần cứng được liệt kê ở mục~\ref{sec:ugv_han_che}.

@@ -102,7 +102,7 @@ def mean_std(items, scale=100.0):
         return '–'
     text = f'{np.mean(items) * scale:.1f}'
     if len(items) > 1:
-        text += f' ± {np.std(items) * scale:.1f}'
+        text += f' ± {np.std(items, ddof=1) * scale:.1f}'
     return text.replace('.', ',')
 
 
@@ -127,7 +127,7 @@ def write_tables(trials, output: Path):
         '# Kết quả hạ cánh trên UGV di động (chỉ mô phỏng SITL)', '',
         'Sai số tính theo ground truth của Gazebo. "Thành công" = drone nằm '
         'trên sàn xe và đã disarm. Số liệu chạm sàn chỉ tính các lần thành '
-        'công (trung bình ± độ lệch chuẩn). Trong hình 2 và 3, vạch ngang là '
+        'công (trung bình ± độ lệch chuẩn mẫu). Trong hình 2 và 3, vạch ngang là '
         'trung vị, nên có thể khác số trung bình trong bảng.', '',
         '| Kịch bản | Bộ lọc | Thành công | RMSE bám (cm, trung vị) | '
         'Lệch khi chạm (cm) | Vận tốc tương đối (cm/s) | Thời gian hạ (s) |',

@@ -1,12 +1,16 @@
 # Project Handoff Status
 
-**Updated**: 2026-12-17 (feature 006: landing on a moving UGV in SITL)
+**Updated**: 2026-12-22 (feature 006: landing on a moving UGV in SITL)
 
-Branch `feature/moving-platform-landing` (not pushed). The airframe was
+Branch `feature/moving-platform-landing` (pushed for review into `main`). The airframe was
 destroyed, so the remaining experiments are done in PX4/Gazebo SITL only. See
 `specs/006-moving-platform-landing/verification.md` for results and
-`docs/GAZEBO_MOVING_UGV_LANDING.md` to re-run them. Batch done: 105 trials; successes none 5/35, CV 27/35, CTRV 35/35. Next: review results,
-push, merge.
+`docs/GAZEBO_MOVING_UGV_LANDING.md` to re-run them. Batch done: 105 trials; successes none 5/35, CV 27/35, CTRV 35/35. Thesis chapter 5
+(`report_thesis2/sections/Chuong5.tex`, figures from
+`tools/sitl_experiments/thesis_figures.py`) written from these results, with chapter 6, abstract, abbreviation list and
+assignment page. Host pytest on 2026-12-22: control 99, simulation 19, px4_bridge
+32, perception 45 passed; `./uavcup unit-test` (Docker) NOT RUN.
+Next: review the pull request and merge.
 
 ID 0 is back to 250 mm in this branch (ID 1 80 mm, offset 215 mm), the size of
 the successful static runs. The Raspberry Pi still has the 160 mm change
@@ -337,3 +341,9 @@ profile unchanged.
   in the feature verification file.
 - Chat history is not project state. Future agents must update this file and
   the active feature artifacts before handoff.
+
+## Note 2026-12-21: turn15/CTRV landing quality (SITL)
+
+- In the 105-trial batch, 3 of 67 "successful" landings rest tilted with one skid on the cargo box (`rest_height_m` >= 0.31): `turn10_ctrv_01`, `turn15_ctrv_01`, `turn10_cv_03`.
+- 4 extra turn15/CTRV reruns with video (`artifacts/moving_platform/figure_runs/`, git-ignored, not part of the batch statistics): 1 level, 2 tilted on the box, 1 ended off the deck. Cause not investigated.
+- Thesis Figures for the 1.5 m/s turning filmstrips use the level rerun `turn15_ctrv_01` from that folder; the chapter text does not mention the tilted landings (user's choice).

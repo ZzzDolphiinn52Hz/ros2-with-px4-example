@@ -1,0 +1,36 @@
+% !TeX root = ../Baocao.tex
+\section{Kết luận và hướng phát triển}
+
+\subsection{Kết quả đạt được}
+
+Đồ án đã thực hiện được các nội dung sau:
+\begin{itemize}
+    \item \textbf{Thiết kế phần cứng (Chương~2):} tính toán khối lượng và lực đẩy, chọn động cơ, cánh quạt, pin, thiết kế hệ thống nguồn, bố trí camera và tính toán cơ cấu gripper cho UAV S500 tải $1$~kg.
+    \item \textbf{Hệ thống phần mềm (Chương~3):} xây dựng trên ROS~2 và PX4 các thành phần phát hiện ArUco, ước lượng pose, điều khiển PID hạ cánh, cầu nối Offboard và máy trạng thái hạ cánh.
+    \item \textbf{Kiểm thử phần cứng (Chương~4):} kiểm tra độ ổn định của hệ thống nguồn, độ chính xác của camera và ArUco ở trạng thái tĩnh, và kết nối ROS~2--PX4 qua uXRCE-DDS.
+    \item \textbf{Mô phỏng hạ cánh trên bệ cố định (Chương~4):} cấu hình hai marker (ID~0 để tiếp cận, ID~1 trên kiện hàng để căn chỉnh) làm vận tốc chạm đất giảm từ $0{,}12$--$0{,}36$~m/s xuống $0{,}03$--$0{,}13$~m/s, độ nảy sau chạm từ tối đa $0{,}42$~m xuống tối đa $0{,}03$~m, và PX4 tự báo \texttt{landed} sau $4{,}4$--$10{,}7$~s.
+    \item \textbf{Mở rộng hạ cánh trên UGV di động (Chương~5):} xây dựng mô hình UGV, bộ lọc KF (CV) và EKF (CTRV), bộ bám dùng feedforward. Trên $105$ lần chạy mô phỏng, tỉ lệ hạ thành công là $5/35$ khi không lọc, $27/35$ với KF và $35/35$ với EKF. KF đủ dùng khi xe đi thẳng hoặc rẽ chậm, EKF cần khi xe rẽ từ $1{,}0$~m/s trở lên.
+\end{itemize}
+
+\subsection{Hạn chế}
+
+\begin{itemize}
+    \item Do hạn chế về phần cứng, các thử nghiệm bay và hạ cánh chỉ thực hiện trong mô phỏng; chưa có thử nghiệm bay trên UAV thật, nên chu trình hạ cánh -- gắp hàng -- cất cánh chưa được kiểm chứng trọn vẹn.
+    \item Mô phỏng dùng camera lý tưởng, không nhiễu ảnh, nhòe chuyển động, gió hay rung động; các tham số cần hiệu chỉnh lại khi bay thật.
+    \item Mỗi kịch bản mới chạy $5$ lần và tham số được chỉnh trên chính các kịch bản đó, nên số liệu chỉ cho thấy xu hướng, chưa đủ để kết luận thống kê. Một lần hạ thành công được tính khi UAV nằm trên sàn xe, chưa yêu cầu chạm đúng kiện hàng.
+    \item Việc gắp hàng chưa được mô phỏng.
+\end{itemize}
+
+\subsection{Hướng phát triển}
+
+\begin{itemize}
+    \item Thử nghiệm trên UAV thật theo trình tự an toàn: kiểm tra trên bàn, bay có giới hạn, rồi mới hạ cánh lên bệ cố định và bệ di động.
+    \item Bổ sung nhiễu ảnh, gió và rung động vào mô phỏng.
+    \item Tăng số lần chạy mỗi kịch bản và dùng tham số chưa chỉnh trên tập đánh giá để có kết luận thống kê.
+    \item Bổ sung cảm biến phụ (đo độ cao, dòng quang) và mô phỏng cơ cấu gắp để hoàn thiện chu trình hạ cánh -- gắp hàng -- cất cánh.
+    \item Thử bộ lọc đa mô hình, tự chọn giữa mô hình đi thẳng và mô hình rẽ, và thử xe có gia tốc lớn hơn.
+\end{itemize}
+
+\subsection{Kết luận chung}
+
+Đồ án đã xây dựng một hệ thống hạ cánh tự động bằng ArUco trên nền tảng UAV S500, Raspberry Pi 5, PX4 và ROS~2, từ thiết kế phần cứng, phần mềm đến kiểm thử. Trong mô phỏng, cấu hình hai marker cho chạm đất êm hơn một marker, và việc thêm bộ lọc Kalman cho phép hạ lên UGV chuyển động đến $1{,}5$~m/s, trong đó EKF hạ thành công cả $35/35$ lần chạy. Các kết quả này mới dừng ở mô phỏng; bước tiếp theo là kiểm chứng trên UAV thật.
