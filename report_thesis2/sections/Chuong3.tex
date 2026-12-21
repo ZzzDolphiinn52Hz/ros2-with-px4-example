@@ -1056,12 +1056,19 @@ tích lũy sai số quá mức của bộ điều khiển.
 \subsubsection{Điều khiển giảm độ cao}
 
 Bên cạnh việc căn chỉnh vị trí ngang, UAV
-cần điều chỉnh độ cao để tiếp cận bề mặt
-hạ cánh. Quá trình giảm độ cao chỉ được
-thực hiện khi sai lệch vị trí ngang nằm
-trong giới hạn cho phép.
+cần giảm độ cao để tiếp cận kiện hàng. Kênh độ
+cao không dùng PID đầy đủ mà là bộ điều khiển tỉ
+lệ có bão hòa, chỉ được phép hoạt động khi sai
+lệch ngang đủ nhỏ. Quá trình hạ cánh dùng hai
+marker: ID~0 trên bệ hạ cánh để tiếp cận và quan
+sát từ độ cao lớn, ID~1 dán trên kiện hàng để căn
+chỉnh chính xác ở tầm gần. Sau khi chốt vị trí
+ngang, UAV tiếp tục giảm độ cao đến khi chạm đất
+rồi giao cho chế độ \texttt{Land} của PX4.
 
-Độ lớn sai lệch vị trí ngang được xác định bởi:
+\paragraph{Sai lệch ngang và khoảng hở theo phương
+thẳng đứng.}
+Độ lớn sai lệch ngang được xác định bởi:
 
 \begin{equation}
 e_{xy}
@@ -1070,33 +1077,56 @@ e_{xy}
 \label{eq:landing_xy_distance}
 \end{equation}
 
-Với camera được lắp hướng xuống gần vuông
-góc với mặt phẳng marker, khoảng cách theo
-trục quang học $z_C$ có thể được sử dụng để
-ước lượng gần đúng độ cao tương đối của
-camera so với marker.
-
-Nếu $d_{CG}$ là khoảng cách theo phương
-thẳng đứng từ camera đến điểm tiếp xúc
-của cơ cấu gắp, khoảng hở tương đối của
-cơ cấu gắp được ước lượng bởi:
+Với camera hướng xuống gần vuông góc với mặt
+phẳng marker, khoảng cách theo trục quang học
+$z_C$ được dùng làm ước lượng độ cao tương đối
+của camera so với marker. Gọi $d_{CG}$ là
+khoảng cách thẳng đứng từ camera đến điểm
+tiếp xúc của cơ cấu gắp (đo được
+$d_{CG}=0{,}15$~m), khoảng hở của cơ cấu gắp
+là:
 
 \begin{equation}
-\hat{h}
+\hat{h}_{ArUco}
 =
 \max(0,z_C-d_{CG}).
 \label{eq:gripper_clearance_estimate}
 \end{equation}
 
-Biểu thức trên sử dụng giả thiết camera
-gần hướng thẳng xuống bề mặt hạ cánh.
-Khi UAV nghiêng đáng kể, cần xét đến
-hướng của trục quang học để xác định
-khoảng cách thẳng đứng chính xác.
+Biểu thức trên giả thiết camera gần hướng
+thẳng xuống; khi UAV nghiêng đáng kể cần xét
+thêm hướng của trục quang học. Nếu PX4 cung cấp
+khoảng cách tới mặt đất hợp lệ $h_{PX4}$
+(\texttt{dist\_bottom}), độ cao tiếp cận được lấy
+là giá trị lớn hơn giữa hai nguồn:
 
-Trong giai đoạn tiếp cận bằng thị giác,
-vận tốc theo phương thẳng đứng được xác
-định thông qua bộ điều khiển tỉ lệ:
+\begin{equation}
+\hat{h}
+=
+\begin{cases}
+\max\left(\hat{h}_{ArUco},h_{PX4}\right),
+& h_{PX4}\ \text{hợp lệ},\\[4pt]
+\hat{h}_{ArUco},
+& \text{ngược lại}.
+\end{cases}
+\label{eq:approach_height}
+\end{equation}
+
+Vì $\hat{h}_{ArUco}$ chỉ là khoảng hở so với mặt
+phẳng chứa marker và có thể bị ước lượng thấp
+hơn thực tế (marker nằm trên bệ cao hơn nền, hoặc
+pose có sai số), bộ điều khiển lấy giá trị lớn hơn
+giữa hai nguồn để không đánh giá UAV đã thấp khi
+thực tế còn cao.
+
+\paragraph{Giảm độ cao trong giai đoạn tiếp cận
+bằng thị giác.}
+Trong trạng thái \texttt{VISUAL\_APPROACH}, vận
+tốc thẳng đứng chỉ khác không khi
+$e_{xy}\leq e_{\mathrm{allow}}$; ngoài ngưỡng
+này UAV chỉ căn chỉnh theo phương ngang
+(trạng thái con \emph{aligning}, $v_z^{*}=0$).
+Khi đủ điều kiện, lệnh vận tốc là:
 
 \begin{equation}
 v_z^{*}
@@ -1104,46 +1134,87 @@ v_z^{*}
 \begin{cases}
 -\min\left(
 v_{z,\max},
-K_{p,z}\max(0,\hat{h}-h_{\mathrm{tr}})
+K_{p,z}\,\hat{h}
 \right),
-& e_{xy}\leq e_{\mathrm{allow}},\\[6pt]
+& e_{xy}\leq e_{\mathrm{allow}}
+\ \text{và}\ \hat{h}>0,\\[6pt]
 0,
-& e_{xy}>e_{\mathrm{allow}}.
+& \text{ngược lại}.
 \end{cases}
 \label{eq:landing_vertical_control}
 \end{equation}
 
 Trong đó:
 \begin{itemize}
-    \item $v_z^{*}$ là vận tốc điều khiển
-    theo trục thẳng đứng của hệ FLU.
-    
-    \item $v_{z,\max}$ là giới hạn tốc độ
-    giảm độ cao.
-    
-    \item $K_{p,z}$ là hệ số điều khiển
-    tỉ lệ theo phương thẳng đứng.
-    
-    \item $h_{\mathrm{tr}}$ là độ cao
-    chuyển tiếp sang giai đoạn hạ cánh cuối.
-    
-    \item $e_{\mathrm{allow}}$ là ngưỡng
-    sai lệch ngang cho phép để bắt đầu
-    giảm độ cao.
+    \item $v_z^{*}$ là vận tốc theo trục thẳng
+    đứng của hệ FLU; do trục $Z$ hướng lên nên
+    $v_z^{*}<0$ ứng với giảm độ cao.
+
+    \item $K_{p,z}=0{,}35$~s$^{-1}$ là hệ số tỉ lệ.
+
+    \item $e_{\mathrm{allow}}=0{,}15$~m là
+    ngưỡng sai lệch ngang cho phép giảm độ cao.
+
+    \item $v_{z,\max}$ là giới hạn tốc độ giảm,
+    phụ thuộc marker đang dùng: $0{,}10$~m/s với
+    ID~0 và $0{,}05$~m/s với ID~1 (chậm hơn vì
+    UAV đã ở tầm gần kiện hàng).
 \end{itemize}
 
-Do trục $Z$ của hệ FLU hướng lên trên,
-vận tốc $v_z^{*}<0$ tương ứng với chuyển
-động giảm độ cao của UAV.
+Vận tốc giảm tỉ lệ với độ cao còn lại $\hat{h}$
+nên giảm dần khi UAV tiến gần kiện hàng, đồng
+thời bị chặn trên bởi $v_{z,\max}$.
 
-Để tăng độ tin cậy trong quá trình hạ cánh,
-thông tin khoảng cách từ hệ thống thị giác
-có thể được kết hợp với dữ liệu độ cao
-tương đối do bộ điều khiển bay cung cấp.
-Khi dữ liệu khoảng cách bổ sung hợp lệ,
-hệ thống có thể sử dụng ước lượng bảo thủ
-hơn trước khi chuyển sang giai đoạn
-hạ cánh cuối.
+\paragraph{Chuyển từ marker ID~0 sang ID~1.}
+Marker ID~0 được dùng để tiếp cận từ độ cao lớn.
+Hệ thống chuyển mục tiêu sang ID~1 chỉ khi đồng
+thời thỏa mãn: khoảng cách camera--ID~0 không
+vượt $0{,}8$~m; ID~1 đã được thấy ở ít nhất 3
+khung hình mới liên tiếp; và dữ liệu ID~1 không
+cũ quá $0{,}35$~s. Sau khi chuyển, bộ điều khiển
+và trạng thái PID được khởi tạo lại để không mang
+sai lệch tích phân từ marker cũ sang marker mới.
+
+\paragraph{Điều kiện chốt vị trí ngang (latch).}
+Khi UAV đã đủ gần, vị trí ngang và hướng mũi
+được chốt để giữ ổn định trong lúc hạ cánh cuối.
+Điều kiện chốt phải được duy trì qua
+$N_{\mathrm{lock}}=5$ khung hình liên tiếp:
+marker đang dùng là ID~1, $z_C\leq 0{,}40$~m,
+$e_{xy}\leq 0{,}08$~m và
+$|e_\psi|\leq 0{,}12$~rad.
+
+Khi điều kiện được thỏa, bộ điều khiển gọi
+dịch vụ chốt XY/yaw của cầu nối PX4
+(\texttt{latch\_xy\_yaw}). Nếu dịch vụ không sẵn
+sàng, bị từ chối hoặc quá thời gian ($1$~s), hệ
+thống chuyển sang \texttt{ABORT}. Ngay sau khi
+chốt còn kiểm tra lại ID~1 vẫn còn mới và cổng
+căn chỉnh vẫn thỏa; nếu không, hệ thống hủy.
+
+\paragraph{Hạ cánh cuối.}
+Sau khi chốt (trạng thái
+\texttt{VISUAL\_FINAL\_DESCENT}), kênh ngang và
+yaw do bộ điều khiển bay giữ, UAV tiếp tục giảm
+độ cao với vận tốc cố định $0{,}05$~m/s. Các
+phép đo ID~1 sau thời điểm này chỉ được ghi nhận
+như cơ sở phủ quyết khi UAV còn trên không, không
+tham gia điều khiển ngang. Hệ thống yêu cầu PX4
+chuyển sang chế độ \texttt{Land} khi PX4 báo
+\texttt{ground\_contact}, hoặc khi UAV không hạ
+thấp thêm được trong một khoảng thời gian dù
+vẫn có lệnh giảm độ cao. Nếu sau $30$~s vẫn
+không có dấu hiệu chạm đất, hệ thống hủy và
+giữ vị trí đã chốt.
+
+Dừng động cơ (disarm) chỉ được yêu cầu sau khi
+PX4 xác nhận \texttt{landed}; nếu \texttt{Land}
+không báo \texttt{landed} trong $15$~s, hệ thống
+hủy. Nếu marker không được cập nhật quá $2$~s
+trước khi chốt, trạng thái \texttt{LOCK} quay về
+\texttt{SEARCH}, còn \texttt{VISUAL\_APPROACH}
+chuyển sang \texttt{ABORT} để tránh điều khiển
+bằng thông tin cũ.
 
 \subsubsection{Trình tự điều khiển hạ cánh}
 
@@ -1159,12 +1230,69 @@ rủi ro khi tiếp cận mặt đất, nguyên lí được mô tả như hình
 %==================================================
 \begin{figure}[htbp]
     \centering
+    \resizebox{\linewidth}{!}{%
+    \begin{tikzpicture}[font=\sffamily\small, >=stealth,
+        st/.style={draw=blue!60!black, fill=blue!7, rounded corners=3pt,
+                   minimum width=4.6cm, minimum height=1.7cm, align=center,
+                   inner sep=3pt},
+        ab/.style={draw=red!70!black, fill=red!8, rounded corners=3pt,
+                   align=center, inner sep=3pt},
+        ok/.style={draw=green!40!black, fill=green!8, rounded corners=3pt,
+                   minimum width=4.6cm, minimum height=1.7cm, align=center,
+                   inner sep=3pt},
+        op/.style={draw=orange!70!black, fill=orange!10, rounded corners=3pt,
+                   minimum width=4.6cm, minimum height=1.4cm, align=center,
+                   inner sep=3pt},
+        tr/.style={->, thick},
+        ar/.style={->, thick, dashed, red!70!black},
+        lb/.style={font=\sffamily\footnotesize, align=center, inner sep=1.5pt},
+        tag/.style={circle, draw=red!70!black, fill=white, inner sep=1pt,
+                    font=\sffamily\footnotesize\bfseries, text=red!70!black}]
+      % Hàng 1
+      \node[st] (idle) at (0,0)    {\textbf{IDLE}\\chờ lệnh};
+      \node[st] (srch) at (7.4,0)  {\textbf{SEARCH}\\tìm marker ID 0};
+      \node[st] (lock) at (14.8,0) {\textbf{LOCK}\\đếm khung hình\\hợp lệ liên tiếp};
+      % Hàng 2
+      \node[op] (oper) at (0,-4)    {Người vận hành\\gọi \texttt{abort}\\(mọi trạng thái)};
+      \node[st] (vapp) at (14.8,-4) {\textbf{VISUAL\_APPROACH}\\PID XY và yaw; hạ độ cao\\khi $e_{xy}\le0{,}15$ m;\\chuyển ID 0 $\rightarrow$ ID 1};
+      % Hàng 3
+      \node[ok] (done) at (0,-8)    {\textbf{COMPLETE}\\yêu cầu disarm};
+      \node[st] (land) at (7.4,-8)  {\textbf{PX4\_LAND}\\yêu cầu chế độ\\Land của PX4};
+      \node[st] (vfd)  at (14.8,-8) {\textbf{VISUAL\_FINAL\_DESCENT}\\XY/yaw đã chốt;\\PID độ cao $0{,}05$ m/s};
+      % Hàng 4
+      \node[ab, minimum width=19.4cm, minimum height=1cm] (abort) at (7.4,-11.6)
+           {\textbf{ABORT}\; ($\mathbf{v}_{cmd}=\mathbf{0}$, giữ nguyên chế độ PX4)};
 
-    \includegraphics[width=0.95\linewidth]
-    {images/03-visual-servoing-control.png}
-    \caption{Sơ đồ nguyên lý điều khiển hạ cánh
-    tự động dựa trên thông tin thị giác
-    và bộ điều khiển PID.}
+      % Chuyển trạng thái bình thường
+      \draw[tr] (idle) -- node[lb,above] {lệnh\\hạ cánh} (srch);
+      \draw[tr] (srch) -- node[lb,above] {thấy\\marker} (lock);
+      \draw[tr] (lock.north) -- ++(0,1.0) -| node[lb,pos=0.25,above] {mất marker $>2$ s} (srch.north);
+      \draw[tr] (lock) -- node[lb,right,xshift=2mm] {$5$ khung hợp lệ\\liên tiếp} (vapp);
+      \draw[tr] (vapp) -- node[lb,right,xshift=2mm] {chốt XY/yaw (ID 1):\\$z_C\le0{,}40$ m, $e_{xy}\le0{,}08$ m,\\$|e_\psi|\le0{,}12$ rad, $5$ khung} (vfd);
+      \draw[tr] (vfd) -- node[lb,above] {\texttt{ground\_contact}\\hoặc độ cao\\không giảm nữa} (land);
+      \draw[tr] (land) -- node[lb,above] {\texttt{landed}\\$=$ true} (done);
+
+      % Chuyển trạng thái hủy
+      \draw[ar] (vapp.east) -- ++(1.6,0) |- (abort.east);
+      \node[tag] at ([xshift=1.6cm]vapp.east |- 0,-9.8) {1};
+      \draw[ar] (vfd.south) -- (vfd |- abort.north);
+      \node[tag] at (14.8,-10) {2};
+      \draw[ar] (land.south) -- (land |- abort.north);
+      \node[tag] at (7.4,-10) {3};
+      \draw[ar] (oper.west) -- ++(-1.0,0) |- (abort.west);
+      \node[tag] at (-3.3,-10) {4};
+    \end{tikzpicture}}
+
+    \vspace{2mm}
+    \begin{minipage}{0.97\linewidth}
+    \footnotesize
+    \textbf{Điều kiện chuyển sang \texttt{ABORT}:}
+    (1) trong \texttt{VISUAL\_APPROACH}: marker mất quá $2$~s, dịch vụ chốt phản hồi quá $1$~s hoặc bị từ chối, ID~1 không còn mới hoặc mất căn chỉnh tại thời điểm chốt;
+    (2) trong \texttt{VISUAL\_FINAL\_DESCENT}: quá $30$~s chưa có dấu hiệu chạm đất;
+    (3) trong \texttt{PX4\_LAND}: PX4 không vào chế độ Land sau $3$~s hoặc quá $15$~s chưa báo \texttt{landed};
+    (4) lệnh \texttt{abort} của người vận hành.
+    \end{minipage}
+    \caption{Máy trạng thái của trình tự hạ cánh. Nét liền: chuyển trạng thái bình thường; nét đứt: chuyển sang \texttt{ABORT}. Sau khi chốt, ArUco không còn dùng để giữ vị trí ngang.}
     \label{fig:visual_servoing_control}
 \end{figure}
 %==================================================
@@ -1172,65 +1300,65 @@ rủi ro khi tiếp cận mặt đất, nguyên lí được mô tả như hình
 \begin{enumerate}
     \item \textbf{Tìm kiếm marker (Search):}
     UAV được đưa đến khu vực hạ cánh dự kiến,
-    nơi mã ArUco có thể xuất hiện trong
+    nơi marker ID~0 có thể xuất hiện trong
     trường nhìn của camera. Hệ thống liên
     tục xử lý ảnh để phát hiện marker mục tiêu.
 
     \item \textbf{Xác nhận marker (Lock):}
-    Sau khi phát hiện marker, hệ thống kiểm
-    tra tính liên tục của các phép đo trong
-    nhiều khung hình. Việc xác nhận giúp
-    hạn chế chuyển sang điều khiển hạ cánh
-    khi marker chỉ xuất hiện tức thời hoặc
-    kết quả nhận diện không ổn định.
+    Hệ thống đếm số khung hình hợp lệ liên tiếp;
+    khi đạt $5$ khung hình, trạng thái chuyển sang
+    tiếp cận bằng thị giác. Nếu marker mất trước
+    đó, hệ thống quay về \texttt{SEARCH}, hạn chế
+    điều khiển khi marker chỉ xuất hiện tức thời.
 
     \item \textbf{Căn chỉnh và tiếp cận
     bằng thị giác (Visual Approach):}
     Tọa độ marker được chuyển sang hệ
     tọa độ thân UAV để xác định các sai
-    lệch $e_x$ và $e_y$. Bộ điều khiển
-    PID tạo lệnh vận tốc ngang nhằm đưa
-    UAV về phía tâm marker. Khi sai lệch
-    ngang nằm trong giới hạn cho phép,
-    hệ thống đồng thời điều khiển giảm
-    độ cao với tốc độ giới hạn.
+    lệch $e_x$, $e_y$ và $e_\psi$. Bộ điều khiển
+    PID tạo lệnh vận tốc ngang và tốc độ yaw
+    nhằm đưa UAV về tâm marker. Khi
+    $e_{xy}\leq e_{\mathrm{allow}}$, hệ thống
+    đồng thời giảm độ cao theo bộ điều khiển
+    tỉ lệ có giới hạn tốc độ. Khi khoảng cách tới ID~0 không quá $0{,}8$~m và ID~1 xuất hiện
+    ổn định ($3$ khung hình mới), hệ thống chuyển mục tiêu sang ID~1 trên kiện
+    hàng và khởi tạo lại bộ điều khiển.
 
-    \item \textbf{Hạ cánh (Final Descent):}
-    Khi UAV đạt độ cao chuyển tiếp và
-    sai lệch ngang đủ nhỏ trong một số
-    khung hình liên tiếp, hệ thống chuyển
-    sang giai đoạn hạ cánh cuối. Vị trí
-    ngang và hướng của UAV được duy trì
-    thông qua bộ điều khiển bay, trong
-    khi UAV tiếp tục giảm độ cao với
-    vận tốc nhỏ.
+    \item \textbf{Chốt vị trí (Latch):}
+    Khi ID~1 có $z_C\leq 0{,}40$~m,
+    $e_{xy}\leq 0{,}08$~m và $|e_\psi|\leq 0{,}12$~rad
+    trong $5$ khung hình liên tiếp, bộ điều khiển
+    yêu cầu cầu nối PX4 chốt XY/yaw. Nếu chốt thất
+    bại hoặc ID~1 không còn mới, hệ thống chuyển
+    sang \texttt{ABORT}.
+
+    \item \textbf{Hạ cánh cuối (Final Descent):}
+    Vị trí ngang và hướng được giữ bởi bộ điều
+    khiển bay, UAV giảm độ cao với vận tốc cố định
+    $0{,}05$~m/s. Khi PX4 báo \texttt{ground\_contact}
+    hoặc UAV không hạ thấp thêm được trong một thời gian,
+    hệ thống yêu cầu PX4 chuyển sang \texttt{Land}.
 
     \item \textbf{Xác nhận hoàn tất
     (Landing Confirmation):}
-    Hệ thống sử dụng trạng thái hạ cánh
-    do PX4 cung cấp để xác nhận UAV đã
-    tiếp đất. Sau khi xác nhận, lệnh
-    dừng động cơ (disarm) được thực hiện
-    theo điều kiện an toàn.
+    Hệ thống chờ PX4 báo \texttt{landed}
+    (tối đa $15$~s). Sau khi xác nhận, lệnh
+    dừng động cơ (disarm) mới được yêu cầu.
 \end{enumerate}
 
-Trong quá trình điều khiển, nếu marker
-không được phát hiện trong khoảng thời gian
-cho phép, hệ thống phải xử lý theo trạng
-thái bay hiện tại. Trước khi xác nhận
-marker, quá trình tìm kiếm có thể được
-thực hiện lại. Trong giai đoạn tiếp cận
-bằng thị giác, việc mất marker có thể
-kích hoạt trạng thái hủy tiếp cận để
-tránh điều khiển bằng thông tin đã cũ.
+Trong quá trình điều khiển, nếu marker không
+được cập nhật quá $2$~s trước khi chốt vị trí,
+trạng thái \texttt{LOCK} quay về \texttt{SEARCH},
+còn \texttt{VISUAL\_APPROACH} chuyển sang
+\texttt{ABORT} để tránh điều khiển bằng thông
+tin cũ.
 
-Sau khi chuyển sang giai đoạn hạ cánh
-cuối và vị trí ngang đã được giữ bởi
-bộ điều khiển bay, hệ thống không còn
-phụ thuộc trực tiếp vào việc tiếp tục
-quan sát marker. Tuy nhiên, quá trình
-giảm độ cao vẫn phải được giới hạn
-về vận tốc và thời gian thực hiện.
+Sau khi đã chốt, hệ thống không dùng marker để
+giữ vị trí ngang (ID~1 chỉ được ghi nhận như cơ
+sở phủ quyết khi UAV còn trên không). Quá trình
+giảm độ cao vẫn bị giới hạn về vận tốc và thời
+gian: quá $30$~s mà chưa có dấu hiệu chạm đất,
+hệ thống hủy và giữ vị trí đã chốt.
 
 \subsection{PX4, ROS 2 và chế độ Offboard}
 
@@ -1360,80 +1488,6 @@ v_D=-v_z^{B_{\mathrm{FLU}}}.
 Khi khoảng cách từ điểm tiếp xúc gripper đến marker giảm còn khoảng $0{,}30$~m, sai số ngang nhỏ hơn $0{,}08$~m trong năm frame liên tiếp và dữ liệu độ cao hợp lệ, node PID gọi service chốt vị trí $X,Y$ và yaw hiện tại. Trong pha hạ cuối, \texttt{TrajectorySetpoint} giữ $X,Y,$ yaw bằng điều khiển vị trí nhưng dùng vận tốc theo trục $D$ để hạ thẳng đứng. Marker không còn là đầu vào bắt buộc; vận tốc hạ danh định là $0{,}10$~m/s và giảm còn $0{,}05$~m/s khi PX4 báo tiếp xúc gần mặt đất. Nếu PX4 xác nhận \texttt{landed}, node mới yêu cầu disarm; nếu pha mù vượt quá $12$~s, hệ thống chuyển sang \texttt{ABORT} và giữ XY/yaw đã chốt.
 
 Các giới hạn an toàn được thực hiện ở cả hai node điều khiển. PID giới hạn độ lớn vận tốc ngang ở $0{,}35$~m/s và vận tốc hạ trong pha thị giác ở $0{,}20$~m/s. Bridge tiếp tục giới hạn vận tốc, gia tốc và yaw rate trước khi tạo setpoint. Bridge chỉ được enable khi PX4 báo vị trí cục bộ $X,Y,Z$ và attitude hợp lệ; yêu cầu Offboard bị từ chối khi PX4 đang failsafe hoặc chưa vượt qua preflight check. Node không tự arm UAV, còn yêu cầu Offboard được thực hiện riêng sau khi heartbeat và setpoint đã được phát. Cách phân tách này bảo đảm thuật toán thị giác không có đường lệnh trực tiếp tới cơ cấu chấp hành và PX4 vẫn giữ vai trò quyết định cuối cùng đối với trạng thái bay.
-
-\subsubsection{Kiểm tra tích hợp ROS 2, PX4 bridge và ArUco}
-
-Sau khi khởi động các container, hệ thống được kiểm tra trực tiếp từ terminal trên Raspberry Pi qua kết nối SSH. Trước hết, lệnh \texttt{ros2 node list} được dùng để xác nhận các node xử lý chính đã tham gia ROS graph. Kết quả trong Hình~\ref{fig:offboard_test_graph}(a) cho thấy các node \texttt{aruco\_detector\_node}, \texttt{aruco\_landing\_pid} và \texttt{cmd\_vel\_to\_px4} đều hoạt động. Ảnh được ghi nhận trong lần kiểm tra profile tích hợp nên còn xuất hiện \texttt{zipdepth\_node}; đối với profile ArUco rút gọn, node này không được khởi chạy.
-
-Danh sách topic trong Hình~\ref{fig:offboard_test_graph}(b) cho thấy ba nhóm giao diện cùng xuất hiện. Topic lệnh hạ cánh nội bộ là \texttt{/aruco\_land/cmd\_vel}; dữ liệu ArUco nằm trong nhóm \texttt{/uav/aruco/*}; còn các topic PX4 hai chiều thuộc hai nhóm \texttt{/fmu/in/*} và \texttt{/fmu/out/*}. Sự xuất hiện của các endpoint PX4 chứng minh ROS 2 đã nhận được ánh xạ topic do Micro XRCE-DDS Agent tạo ra. Tuy nhiên, bước này chỉ xác nhận lớp truyền thông; trạng thái vị trí hợp lệ và việc PX4 chấp nhận chuyển sang Offboard vẫn phải được kiểm tra qua dữ liệu \texttt{/fmu/out/*} và phản hồi lệnh trước mỗi lần bay.
-
-\begin{figure}[H]
-    \centering
-
-    \begin{minipage}[t]{0.47\linewidth}
-        \centering
-        \includegraphics[width=\linewidth,height=7cm,keepaspectratio]{images/03-offboard-test-05.png}
-        \\[2mm]\small (a)
-    \end{minipage}
-    \hfill
-    \begin{minipage}[t]{0.47\linewidth}
-        \centering
-        \includegraphics[width=\linewidth,height=7cm,keepaspectratio]{images/03-offboard-test-02.png}
-        \\[2mm]\small (b)
-    \end{minipage}
-
-    \caption{Kết quả kiểm tra ROS graph của pipeline hạ cánh ArUco:
-    (a) Các node đang hoạt động;
-    (b) Các topic ROS 2 và PX4.}
-    \label{fig:offboard_test_graph}
-\end{figure}
-
-Các topic liên quan đến ArUco được kiểm tra riêng như Hình~\ref{fig:offboard_test_aruco_topics}(a). Node detector cung cấp pose mục tiêu trên \texttt{/uav/aruco/target\_pose} và dữ liệu giám sát trên \texttt{/uav/aruco/status}; node PID cung cấp trạng thái máy trạng thái hạ cánh. Khi đọc \texttt{/uav/aruco/status}, gói \texttt{DiagnosticArray} trả về tên detector, frame camera, số marker, ID mục tiêu, cờ quan sát mục tiêu và độ trễ xử lý. Trong ảnh chụp tại Hình~\ref{fig:offboard_test_aruco_topics}(b), \texttt{target\_marker\_id} đã được cấu hình bằng 0, còn \texttt{marker\_count=0} và \texttt{target\_visible=false} cho biết marker đang ở ngoài vùng nhìn tại đúng thời điểm lấy mẫu. Nhờ đó, cùng một topic có thể dùng để phân biệt rõ ``detector đang chạy'' với ``marker mục tiêu đang được quan sát'', tránh kích hoạt PID từ dữ liệu không hợp lệ.
-
-\begin{figure}[H]
-    \centering
-
-    \begin{minipage}[t]{0.47\linewidth}
-        \centering
-        \includegraphics[width=\linewidth,height=5.8cm,keepaspectratio]{images/03-offboard-test-03.png}
-        \\[2mm]\small (a)
-    \end{minipage}
-    \hfill
-    \begin{minipage}[t]{0.47\linewidth}
-        \centering
-        \includegraphics[width=\linewidth,height=5.8cm,keepaspectratio]{images/03-offboard-test-04.png}
-        \\[2mm]\small (b)
-    \end{minipage}
-
-    \caption{Kiểm tra topic và trạng thái trực tuyến của ArUco detector:
-    (a) Nhóm topic phục vụ phát hiện và hạ cánh ArUco;
-    (b) Dữ liệu chẩn đoán trên \texttt{/uav/aruco/status}.}
-    \label{fig:offboard_test_aruco_topics}
-\end{figure}
-
-Cuối cùng, UAV được đặt phía trên marker ID~0 để đưa marker vào vùng quan sát của camera hướng xuống, như Hình~\ref{fig:offboard_test_marker}(a). Sau khi bố trí, dữ liệu chẩn đoán trong Hình~\ref{fig:offboard_test_marker}(b) cho thấy \texttt{marker\_count=1}, \texttt{target\_marker\_id=0}, \texttt{target\_visible=true} và detector trả về trạng thái \texttt{ok}. Kết quả này xác nhận camera đã quan sát và detector đã chọn đúng marker mục tiêu ID~0. Trong quy trình thử nghiệm, marker chỉ được xem là đã khóa hợp lệ khi các điều kiện trên được duy trì và \texttt{target\_pose} được cập nhật liên tục; việc chỉ nhìn thấy tên topic trong ROS graph chưa đủ để cho phép bộ điều khiển phát lệnh chuyển động.
-
-\begin{figure}[H]
-    \centering
-
-    \begin{minipage}[t]{0.30\linewidth}
-        \centering
-        \includegraphics[width=\linewidth,height=6.6cm,keepaspectratio]{images/03-offboard-test-marker-id0.jpg}
-        \\[2mm]\small (a)
-    \end{minipage}
-    \hspace{0.01\linewidth}
-    \begin{minipage}[t]{0.48\linewidth}
-        \centering
-        \includegraphics[width=\linewidth,height=6.6cm,keepaspectratio]{images/03-offboard-test-06.jpg}
-        \\[2mm]\small (b)
-    \end{minipage}
-
-    \caption{Kiểm tra thực tế nhận dạng marker mục tiêu trước khi thử nghiệm Offboard:
-    (a) Bố trí UAV phía trên marker ID~0;
-    (b) Trạng thái detector sau khi nhận đúng marker mục tiêu.}
-    \label{fig:offboard_test_marker}
-\end{figure}
-
 
 \subsection{Tóm tắt chương}
 

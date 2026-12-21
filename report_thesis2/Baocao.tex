@@ -213,6 +213,11 @@
   {\thesubsubsection}{0.75em}{}
 \titlespacing*{\subsubsection}{0pt}{1.4ex plus 0.4ex minus 0.2ex}{0.5ex plus 0.1ex}
 
+\titleformat{\paragraph}[hang]
+  {\normalfont\normalsize\bfseries\itshape}
+  {\theparagraph}{0.75em}{}
+\titlespacing*{\paragraph}{0pt}{1.2ex plus 0.3ex minus 0.2ex}{0.5ex plus 0.1ex}
+
 % Khoảng cách hình, bảng và chú thích cân đối hơn.
 \captionsetup[figure]{labelfont={small,bf},textfont={small,it},skip=5pt}
 \setlength{\floatsep}{10pt plus 2pt minus 2pt}
@@ -249,9 +254,12 @@ NGUYỄN VĂN TUẤN ANH -- 2310131
 {\fontsize{15}{20}\selectfont ĐỒ ÁN 2\par}
 \vspace{5mm}
 {\fontsize{16}{24}\selectfont
-THIẾT KẾ  UAV 4 CÁNH TỰ ĐỘNG HẠ CÁNH VÀ GẮP HÀNG BẰNG MÃ ARUCO \par}
+THIẾT KẾ DRONE TỰ ĐỘNG HẠ CÁNH VÀ GẮP HÀNG\\
+BẰNG MÃ ARUCO TRÊN VẬT THỂ CỐ ĐỊNH VÀ DI ĐỘNG \par}
 \vspace{6mm}
-DESIGN DRONE AUTO LANDING AND PICKUP USING ARUCO MARKERS \par
+DESIGN OF A DRONE FOR AUTONOMOUS LANDING\\
+AND CARGO PICKUP USING ARUCO MARKERS\\
+ON STATIONARY AND MOVING OBJECTS \par
 
 \vspace{18mm}
 {\fontsize{13}{18}\selectfont
@@ -264,6 +272,7 @@ PGS. TS NGUYỄN TẤN LŨY\par}
 \endgroup
 \end{titlepage}
 \restoregeometry
+\input{sections/NhiemVu}
 \input{sections/decuong}
 \hypersetup{pageanchor=true}
 \pagenumbering{arabic}
@@ -277,6 +286,9 @@ PGS. TS NGUYỄN TẤN LŨY\par}
 \listoftables
 
 \newpage
+\input{sections/Tuvietat}
+
+\newpage
 \input{sections/Tomtat}
 \newpage
 \input{sections/Chuong1}
@@ -288,6 +300,8 @@ PGS. TS NGUYỄN TẤN LŨY\par}
 \input{sections/Chuong4}
 \newpage
 \input{sections/Chuong5}
+\newpage
+\input{sections/Chuong6}
 
 \clearpage
 \renewcommand{\refname}{Tài liệu tham khảo}

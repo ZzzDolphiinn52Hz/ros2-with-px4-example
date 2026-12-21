@@ -18,10 +18,13 @@ aruco_detector_node:
     # These topics are used only when input_mode is changed to ros_topic.
     image_topic: /camera/down/image_raw
     camera_info_topic: /camera/down/camera_info
-    # Physical target: ID 0, outer black square 80 x 80 mm.
+    # Physical two-marker target (same as SITL): ID 0 outer black square
+    # 250 x 250 mm for approach, ID 1 80 x 80 mm for final descent.
     dictionary: DICT_5X5_50
-    marker_size_m: 0.08
+    marker_size_m: 0.25
     target_marker_id: 0
+    secondary_marker_id: 1
+    secondary_marker_size_m: 0.08
     maximum_processing_rate_hz: 15.0
     # Flight profile publishes only target_pose + status. Test launch
     # overrides this to expose ids/rvecs/tvecs.

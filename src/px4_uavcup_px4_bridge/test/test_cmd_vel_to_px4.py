@@ -1,6 +1,8 @@
 import math
+from pathlib import Path
 
 import pytest
+import yaml
 
 from px4_uavcup_px4_bridge.cmd_vel_to_px4 import (
     body_flu_to_ned_velocity,
@@ -8,13 +10,24 @@ from px4_uavcup_px4_bridge.cmd_vel_to_px4 import (
     initial_target_z_ned,
     integrate_altitude_target,
     latched_position_velocity,
+    land_request_allowed,
+    offboard_setpoints_allowed,
     px4_quaternion_to_heading_ned,
     ros_up_to_ned_down,
     ros_yaw_rate_to_ned,
     slew_xy,
     vehicle_command_result_text,
 )
-from px4_msgs.msg import VehicleCommandAck
+from px4_msgs.msg import VehicleCommandAck, VehicleStatus
+
+
+def test_runtime_config_uses_px4_v117_local_position_topic():
+    config_path = Path(__file__).resolve().parents[1] / 'config/px4_bridge.yaml'
+    with config_path.open(encoding='utf-8') as stream:
+        parameters = yaml.safe_load(stream)['cmd_vel_to_px4'][
+            'ros__parameters']
+    assert parameters['local_position_topic'] == (
+        '/fmu/out/vehicle_local_position_v1')
 
 
 def test_forward_at_north_heading_becomes_north_velocity():
@@ -110,3 +123,41 @@ def test_latched_setpoint_holds_xy_yaw_and_uses_velocity_z():
 def test_latched_setpoint_rejects_non_finite_values():
     with pytest.raises(ValueError):
         latched_position_velocity(math.nan, 0.0, 0.0, 0.0)
+
+
+@pytest.mark.parametrize('enabled,latched,armed,nav_state,position_valid,expected', [
+    (True, True, True, 14, True, True),
+    (False, True, True, 14, True, False),
+    (True, False, True, 14, True, False),
+    (True, True, False, 14, True, False),
+    (True, True, True, 2, True, False),
+    (True, True, True, 14, False, False),
+])
+def test_land_request_requires_explicit_armed_latched_offboard(
+        enabled, latched, armed, nav_state, position_valid, expected):
+    assert land_request_allowed(
+        enabled, latched, armed, nav_state, position_valid) is expected
+
+
+@pytest.mark.parametrize('nav_state, expected', [
+    (None, True),
+    (VehicleStatus.NAVIGATION_STATE_POSCTL, True),
+    (VehicleStatus.NAVIGATION_STATE_OFFBOARD, True),
+    (VehicleStatus.NAVIGATION_STATE_AUTO_LAND, False),
+])
+def test_offboard_setpoints_pause_during_px4_land(nav_state, expected):
+    # Regression: adapter setpoints interleaved with PX4 Land setpoints kept
+    # the land detector from ever reporting landed.
+    assert offboard_setpoints_allowed(nav_state) is expected
+
+
+def test_force_disarm_needs_the_profile_switch_and_an_enabled_adapter():
+    from pathlib import Path
+
+    from px4_uavcup_px4_bridge.cmd_vel_to_px4 import force_disarm_allowed
+
+    assert not force_disarm_allowed(False, True)
+    assert not force_disarm_allowed(True, False)
+    assert force_disarm_allowed(True, True)
+    config = Path(__file__).parents[1] / 'config/px4_bridge.yaml'
+    assert 'allow_force_disarm' not in config.read_text(encoding='utf-8')

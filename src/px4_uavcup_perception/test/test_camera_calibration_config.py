@@ -32,9 +32,11 @@ def test_imx500_intrinsics_are_valid_and_synchronized():
     assert detector_distortion.shape == (5,)
 
 
-def test_aruco_runtime_matches_printed_80mm_target():
+def test_aruco_runtime_matches_printed_two_marker_target():
     detector = _parameters('aruco.yaml', 'aruco_detector_node')
 
     assert detector['dictionary'] == 'DICT_5X5_50'
     assert detector['target_marker_id'] == 0
-    assert detector['marker_size_m'] == 0.08
+    assert detector['marker_size_m'] == 0.25
+    assert detector['secondary_marker_id'] == 1
+    assert detector['secondary_marker_size_m'] == 0.08

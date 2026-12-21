@@ -1,0 +1,70 @@
+aruco_follow:
+  ros__parameters:
+    enabled: false
+    target_pose_topic: /uav/aruco/target_pose
+    secondary_pose_topic: /uav/aruco/secondary_pose
+    cmd_vel_topic: /aruco_land/cmd_vel
+    local_position_topic: /fmu/out/vehicle_local_position_v1
+    attitude_topic: /fmu/out/vehicle_attitude
+    vehicle_status_topic: /fmu/out/vehicle_status_v1
+    publish_rate_hz: 20.0
+    # cv = constant velocity KF, ctrv = turning EKF, none = no filter.
+    filter_model: cv
+    filter_accel_std_m_s2: 2.0
+    filter_yaw_accel_std_rad_s2: 2.0
+    measurement_std_m: 0.02
+    measurement_std_per_m: 0.02
+    confirmation_frames: 3
+    # Measurement older than fresh: coast on the prediction. Older than
+    # max_coast (or too uncertain): climb and search again.
+    fresh_timeout_s: 0.3
+    max_coast_s: 1.5
+    max_position_std_m: 0.6
+    kp: 1.5
+    ki: 0.1
+    kd: 0.3
+    integral_limit_m_s: 0.4
+    max_speed_m_s: 2.5
+    # Feed forward the predicted velocity this far ahead to offset the PX4
+    # velocity-loop lag (only the turn model changes velocity over time).
+    feedforward_lead_s: 0.3
+    yaw_kp_rad_s_per_rad: 2.5
+    maximum_yaw_rate_rad_s: 1.0
+    yaw_deadband_rad: 0.04
+    search_height_m: 3.0
+    # A lost target keeps moving: follow the prediction this long while
+    # climbing for a wider view.
+    reacquire_dead_reckon_s: 3.0
+    search_climb_speed_m_s: 0.6
+    vehicle_state_timeout_s: 0.5
+    camera_to_body_flu_rotation: [0.0, -1.0, 0.0,
+                                  -1.0, 0.0, 0.0,
+                                  0.0, 0.0, -1.0]
+    camera_position_body_flu_m: [0.0, 0.0, 0.0]
+    # ID 1 centre in the ID 0 marker frame (x marker-right, z out of the pad).
+    primary_to_target_marker_m: [0.215, 0.0, 0.0485]
+    # Landing on the moving target (only after ~/start_landing). Heights are
+    # the body origin above the ID 1 surface; 0.18 m is the x500 SITL legs.
+    landing_approach_speed_m_s: 0.35
+    landing_climb_speed_m_s: 0.5
+    # Below this height a missed detection climbs at once.
+    landing_low_height_m: 1.0
+    landing_commit_speed_m_s: 0.35
+    landing_align_radius_m: 0.15
+    # Above 0.75 m the allowed error grows with height (cone slope).
+    landing_align_cone: 0.2
+    landing_commit_radius_m: 0.10
+    landing_commit_relative_speed_m_s: 0.25
+    # High enough that the small marker is still in view when committing.
+    landing_commit_height_m: 0.6
+    landing_touchdown_height_m: 0.18
+    landing_touchdown_margin_m: 0.07
+    landing_contact_speed_m_s: 0.08
+    landing_contact_confirm_s: 0.25
+    landing_abort_radius_m: 0.22
+    landing_commit_timeout_s: 4.0
+    land_detected_topic: /fmu/out/vehicle_land_detected
+    disarm_service: /cmd_vel_to_px4/request_disarm
+    # Accepted only when the adapter profile sets allow_force_disarm (SITL).
+    force_disarm_service: /cmd_vel_to_px4/request_force_disarm
+    disarm_timeout_s: 3.0

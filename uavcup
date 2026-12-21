@@ -12,6 +12,10 @@ ROS_PACKAGES=(
   px4_uavcup_bringup
 )
 
+SIMULATION_PACKAGE=px4_uavcup_simulation
+PX4_AUTOPILOT_DIR="${PX4_AUTOPILOT_DIR:-$HOME/Documents/px4-myself/firmware/PX4-Autopilot}"
+QGC_APPIMAGE="${QGC_APPIMAGE:-$HOME/Downloads/QGroundControl-x86_64.AppImage}"
+
 usage() {
   cat <<'EOF'
 Usage: ./uavcup COMMAND
@@ -27,11 +31,59 @@ Commands:
   aruco-test        Run only the ArUco detector (no PX4/control nodes).
   aruco-debug       Alias for ArUco detector with debug topics/image enabled.
   aruco-vehicle     Run ArUco + landing PID + PX4 adapter; no ZipDepth.
+  pi-status         Read-only: ArUco/PX4 topic rates and landing state.
+  pi-adapter-enable Explicitly enable the PX4 adapter; no mode request.
+  pi-adapter-disable Explicitly disable the PX4 adapter.
+  pi-request-offboard Explicitly request PX4 Offboard mode.
+  pi-request-posctl Explicitly request PX4 Position mode.
+  pi-pid-enable     Explicitly enable PID; landing remains IDLE.
+  pi-pid-disable    Explicitly disable PID and return it to IDLE.
+  pi-landing-start  Explicitly start the enabled landing state machine.
+  pi-landing-abort  Explicitly abort landing and publish zero cmd_vel.
+  pi-landing-record Record landing/PX4 topics (no images) until Ctrl+C.
   zipdepth-test     Run only ZipDepth (no PX4/control nodes).
   perception-test   Run ArUco and ZipDepth together (no PX4/control nodes).
   vehicle           Run the full perception/control/PX4 ROS stack.
   agent             Start the PX4 Micro XRCE-DDS serial agent.
   agent-logs        Follow Micro XRCE-DDS agent logs.
+  sim-doctor        Check PC Gazebo/PX4 SITL prerequisites (read-only).
+  sim-setup         Build the optional host-side simulation ROS package.
+  sim-gazebo        Start the ArUco detector world (GUI by default).
+  sim-agent         Start Micro XRCE-DDS Agent on UDP port 8888.
+  sim-px4           Attach PX4 v1.17 SITL to the Gazebo X500.
+  sim-aruco         Bridge the simulated camera and run ArUco only.
+  sim-status        Print phase-1 and phase-2 ROS evidence.
+  sim-landing-gazebo Start the free-flight ArUco landing world.
+  sim-landing-px4   Attach PX4 SITL to the free-flight world.
+  sim-landing-agent Start the free-flight XRCE Agent on UDP port 8890.
+  sim-qgc           Open QGroundControl for manual arm/takeoff/approach.
+  sim-landing-stack Run camera, detector, PID and adapter (both disabled).
+  sim-landing-check Read-only check: startup, takeover or offboard stage.
+  sim-adapter-enable Explicitly enable the PX4 adapter; no mode request.
+  sim-adapter-disable Explicitly disable the PX4 adapter.
+  sim-request-offboard Explicitly request PX4 Offboard mode.
+  sim-request-posctl Explicitly request PX4 Position mode.
+  sim-pid-enable    Explicitly enable PID; landing remains IDLE.
+  sim-pid-disable   Explicitly disable PID and return it to IDLE.
+  sim-landing-start Explicitly start the enabled landing state machine.
+  sim-landing-abort Explicitly abort landing and publish zero cmd_vel.
+  sim-landing-record Record landing/PX4 topics until Ctrl+C.
+                     Set UAV_RECORD_IMAGES=1 to include raw camera images.
+  sim-moving-gazebo Start the moving-UGV landing world.
+  sim-moving-px4    Attach PX4 SITL to the moving-UGV world.
+  sim-moving-stack  Run camera, detector, follower and adapter (disabled).
+                     UAV_FILTER=none|cv|ctrv UAV_UGV_SPEED=0.5 UAV_UGV_PATH=straight|loop
+  sim-follow-enable Explicitly enable the follower; it stays idle.
+  sim-follow-disable Disable the follower.
+  sim-follow-start  Explicitly start following the moving target.
+  sim-follow-land   Explicitly land on the tracked moving target.
+  sim-follow-abort  Stop following and publish zero cmd_vel.
+  sim-ugv-start     Start driving the simulated UGV.
+  sim-ugv-stop      Stop the simulated UGV.
+  sim-moving-experiments  Headless SITL batch; needs --sim-auto-arm.
+  sim-moving-report Summarise the batch into tables and figures.
+  sim-moving-record Record a manual moving-UGV run to CSV (read-only).
+  sim-moving-plot   Plot a recorded CSV: velocity, trajectory, error.
   unit-test         Run tests for the four project packages.
   shell             Open a ROS workspace shell.
   stop              Stop Compose services.
@@ -62,12 +114,50 @@ require_zipdepth_model() {
   fi
 }
 
+require_px4_sitl() {
+  local px4_binary="$PX4_AUTOPILOT_DIR/build/px4_sitl_default/bin/px4"
+  local gz_environment="$PX4_AUTOPILOT_DIR/build/px4_sitl_default/rootfs/gz_env.sh"
+  if [[ ! -x "$px4_binary" || ! -f "$gz_environment" ]]; then
+    echo "ERROR: PX4 SITL build is missing under: $PX4_AUTOPILOT_DIR" >&2
+    echo "Build it first: cd '$PX4_AUTOPILOT_DIR' && make px4_sitl_default" >&2
+    exit 1
+  fi
+}
+
+source_host_ros() {
+  if [[ ! -f /opt/ros/humble/setup.bash ]]; then
+    echo "ERROR: ROS 2 Humble is not installed on this PC." >&2
+    exit 1
+  fi
+  # The user's site currently contains NumPy 2, while Ubuntu OpenCV 4.5 was
+  # built against NumPy 1. Disable user site packages only for host simulation.
+  export PYTHONNOUSERSITE=1
+  # ROS environment hooks may probe unset variables and are not nounset-safe.
+  set +u
+  # shellcheck disable=SC1091
+  source /opt/ros/humble/setup.bash
+  set -u
+}
+
+source_workspace() {
+  set +u
+  # shellcheck disable=SC1091
+  source install/setup.bash
+  set -u
+}
+
 ros_run() {
   docker compose run --rm ros bash -lc \
     "source /opt/ros/humble/setup.bash && source install/setup.bash && $*"
 }
 
 command="${1:-}"
+case "$command" in
+  sim-landing-*|sim-adapter-*|sim-pid-*|sim-request-*|sim-follow-*|sim-ugv-*|sim-moving-gazebo|sim-moving-px4|sim-moving-stack|sim-moving-record)
+    export ROS_DOMAIN_ID=42 ROS_LOCALHOST_ONLY=0
+    export RMW_IMPLEMENTATION=rmw_fastrtps_cpp
+    ;;
+esac
 case "$command" in
   context)
     require_command git
@@ -223,6 +313,73 @@ case "$command" in
     ros_run ros2 launch px4_uavcup_bringup pi_aruco_vehicle.launch.py
     ;;
 
+  # Pi operator commands mirror sim-*: each is one explicit human action.
+  pi-adapter-enable|pi-adapter-disable)
+    require_workspace_build
+    adapter_value=false
+    [[ "$command" == "pi-adapter-enable" ]] && adapter_value=true
+    ros_run ros2 service call /cmd_vel_to_px4/enable std_srvs/srv/SetBool \
+      "\"{data: $adapter_value}\""
+    ;;
+
+  pi-request-offboard|pi-request-posctl)
+    require_workspace_build
+    ros_run ros2 service call "/cmd_vel_to_px4/request_${command#pi-request-}" \
+      std_srvs/srv/Trigger "'{}'"
+    ;;
+
+  pi-pid-enable|pi-pid-disable)
+    require_workspace_build
+    pid_value=false
+    [[ "$command" == "pi-pid-enable" ]] && pid_value=true
+    ros_run ros2 service call /aruco_landing_pid/enable std_srvs/srv/SetBool \
+      "\"{data: $pid_value}\""
+    ;;
+
+  pi-landing-start)
+    require_workspace_build
+    ros_run ros2 service call /aruco_landing_pid/start_landing \
+      std_srvs/srv/Trigger "'{}'"
+    ;;
+
+  pi-landing-abort)
+    require_workspace_build
+    ros_run ros2 service call /aruco_landing_pid/abort \
+      std_srvs/srv/Trigger "'{}'"
+    ;;
+
+  pi-status)
+    # Read-only: topic rates for camera/ArUco/PX4 and PID/adapter state.
+    require_workspace_build
+    ros_run "for t in /uav/aruco/target_pose /uav/aruco/secondary_pose \
+      /uav/aruco/status /fmu/out/vehicle_status_v1 \
+      /fmu/out/vehicle_local_position /fmu/out/vehicle_land_detected; do \
+      echo \"== \$t\"; timeout 4 ros2 topic hz \$t 2>&1 | grep -m1 average \
+      || echo '   no messages in 4 s'; done; \
+      echo '== landing_state'; timeout 3 ros2 topic echo --once \
+      /uav/aruco/landing_state 2>&1 | head -1 || true"
+    ;;
+
+  pi-landing-record)
+    require_workspace_build
+    record_root="artifacts/pi_aruco_landing"
+    mkdir -p "$WORKSPACE_DIR/$record_root"
+    record_path="$record_root/landing_$(date +%Y%m%d_%H%M%S)"
+    echo "Recording to: $WORKSPACE_DIR/$record_path (no images)"
+    ros_run ros2 bag record -o "$record_path" \
+      /uav/aruco/target_pose /uav/aruco/secondary_pose /uav/aruco/status \
+      /uav/aruco/landing_state /uav/aruco/landing_status \
+      /aruco_land/cmd_vel \
+      /fmu/out/vehicle_status_v1 \
+      /fmu/out/vehicle_local_position \
+      /fmu/out/vehicle_attitude \
+      /fmu/out/vehicle_land_detected \
+      /fmu/out/vehicle_command_ack \
+      /fmu/in/offboard_control_mode \
+      /fmu/in/trajectory_setpoint \
+      /fmu/in/vehicle_command
+    ;;
+
   zipdepth-test)
     require_workspace_build
     require_zipdepth_model
@@ -247,6 +404,324 @@ case "$command" in
 
   agent-logs)
     docker compose logs -f xrce-agent
+    ;;
+
+  sim-doctor)
+    require_command gz
+    require_command MicroXRCEAgent
+    require_command colcon
+    require_px4_sitl
+    source_host_ros
+    /usr/bin/python3 -c \
+      'import cv2, rclpy; from gz.transport13 import Node; assert hasattr(cv2, "aruco")'
+    ros2 pkg prefix sensor_msgs >/dev/null
+    echo "Gazebo: $(gz sim --versions)"
+    echo "PX4 SITL: $PX4_AUTOPILOT_DIR/build/px4_sitl_default/bin/px4"
+    echo "Micro XRCE-DDS Agent: $(command -v MicroXRCEAgent)"
+    echo "Gazebo Python transport: gz.transport13 OK"
+    echo "OpenCV ArUco: OK (user site packages isolated)"
+    git -C "$PX4_AUTOPILOT_DIR" status --short --branch
+    ;;
+
+  sim-setup)
+    require_command colcon
+    require_px4_sitl
+    source_host_ros
+    colcon build --symlink-install --packages-select \
+      px4_msgs px4_uavcup_perception px4_uavcup_control \
+      px4_uavcup_px4_bridge px4_uavcup_bringup "$SIMULATION_PACKAGE"
+    ;;
+
+  sim-gazebo)
+    require_command gz
+    require_px4_sitl
+    simulation_source="$WORKSPACE_DIR/src/$SIMULATION_PACKAGE"
+    simulation_world="${UAV_SIM_WORLD:-aruco_detector}"
+    world_file="$simulation_source/worlds/$simulation_world.sdf"
+    if [[ ! -f "$world_file" ]]; then
+      echo "ERROR: simulation world does not exist: $world_file" >&2
+      exit 1
+    fi
+    set +u
+    # shellcheck disable=SC1091
+    source "$PX4_AUTOPILOT_DIR/build/px4_sitl_default/rootfs/gz_env.sh"
+    set -u
+    export GZ_SIM_RESOURCE_PATH="$simulation_source/models:$simulation_source/worlds:${GZ_SIM_RESOURCE_PATH:-}"
+    if [[ "${UAV_SIM_HEADLESS:-0}" == "1" ]]; then
+      exec gz sim -r -s -v 2 "$world_file"
+    fi
+    exec gz sim -r -v 2 "$world_file"
+    ;;
+
+  sim-agent)
+    require_command MicroXRCEAgent
+    exec MicroXRCEAgent udp4 -p 8888
+    ;;
+
+  sim-px4)
+    require_px4_sitl
+    simulation_world="${UAV_SIM_WORLD:-aruco_detector}"
+    if ! gz service -l 2>/dev/null | \
+        grep -q "^/world/$simulation_world/scene/info$"; then
+      echo "ERROR: $simulation_world Gazebo world is not running." >&2
+      echo "Start the matching Gazebo command in another terminal." >&2
+      exit 1
+    fi
+    cd "$PX4_AUTOPILOT_DIR"
+    set +u
+    # shellcheck disable=SC1091
+    source build/px4_sitl_default/rootfs/gz_env.sh
+    set -u
+    export PX4_GZ_STANDALONE=1
+    export PX4_SYS_AUTOSTART=4001
+    export PX4_GZ_WORLD="$simulation_world"
+    export PX4_GZ_MODEL_NAME=x500_uavcup_aruco
+    exec ./build/px4_sitl_default/bin/px4
+    ;;
+
+  sim-aruco)
+    require_workspace_build
+    source_host_ros
+    source_workspace
+    if ! ros2 pkg prefix "$SIMULATION_PACKAGE" >/dev/null 2>&1; then
+      echo "ERROR: simulation package is not built. Run: ./uavcup sim-setup" >&2
+      exit 1
+    fi
+    exec ros2 launch "$SIMULATION_PACKAGE" sim_aruco_detector.launch.py \
+      publish_debug_image:=true
+    ;;
+
+  sim-status)
+    require_workspace_build
+    source_host_ros
+    source_workspace
+    echo "=== PX4 v1.17 DDS topics ==="
+    ros2 topic list --no-daemon --spin-time 3 --show-types | \
+      grep -E '^/fmu/(in|out)/' || true
+    echo "=== PX4 types ==="
+    ros2 topic info /fmu/out/vehicle_status_v1 \
+      --no-daemon --spin-time 2 || true
+    ros2 topic info /fmu/out/vehicle_local_position_v1 \
+      --no-daemon --spin-time 2 || true
+    ros2 topic info /fmu/out/vehicle_attitude \
+      --no-daemon --spin-time 2 || true
+    echo "=== Perception profile PX4-input safety check ==="
+    ros2 topic info /fmu/in/trajectory_setpoint \
+      --no-daemon --spin-time 2 || true
+    echo "=== Simulated camera ==="
+    timeout 8s ros2 topic hz /camera/down/image_raw || true
+    echo "=== ArUco status ==="
+    timeout 5s ros2 topic echo /uav/aruco/status --once || true
+    echo "=== ArUco ID ==="
+    timeout 5s ros2 topic echo /uav/aruco/ids --once || true
+    echo "=== ArUco target pose ==="
+    timeout 5s ros2 topic echo /uav/aruco/target_pose --once || true
+    ;;
+
+  sim-landing-gazebo)
+    exec env UAV_SIM_WORLD=aruco_landing "$0" sim-gazebo
+    ;;
+
+  sim-landing-px4)
+    exec env PX4_UXRCE_DDS_PORT=8890 UAV_SIM_WORLD=aruco_landing "$0" sim-px4
+    ;;
+
+  sim-landing-agent)
+    require_command MicroXRCEAgent
+    exec MicroXRCEAgent udp4 -p 8890
+    ;;
+
+  sim-qgc)
+    if [[ ! -x "$QGC_APPIMAGE" ]]; then
+      echo "ERROR: QGroundControl AppImage is not executable: $QGC_APPIMAGE" >&2
+      echo "Set QGC_APPIMAGE to the correct executable path." >&2
+      exit 1
+    fi
+    exec "$QGC_APPIMAGE"
+    ;;
+
+  sim-landing-stack)
+    require_workspace_build
+    source_host_ros
+    source_workspace
+    exec ros2 launch "$SIMULATION_PACKAGE" sim_aruco_landing.launch.py
+    ;;
+
+  sim-landing-check)
+    require_workspace_build
+    source_host_ros
+    source_workspace
+    readiness_stage="${2:-takeover}"
+    exec ros2 run "$SIMULATION_PACKAGE" landing_readiness \
+      --stage "$readiness_stage"
+    ;;
+
+  sim-adapter-enable|sim-adapter-disable)
+    require_workspace_build
+    source_host_ros
+    source_workspace
+    adapter_value=false
+    if [[ "$command" == "sim-adapter-enable" ]]; then
+      adapter_value=true
+    fi
+    exec ros2 service call /cmd_vel_to_px4/enable std_srvs/srv/SetBool \
+      "{data: $adapter_value}"
+    ;;
+
+  sim-request-offboard)
+    require_workspace_build
+    source_host_ros
+    source_workspace
+    exec ros2 service call /cmd_vel_to_px4/request_offboard \
+      std_srvs/srv/Trigger '{}'
+    ;;
+
+  sim-request-posctl)
+    require_workspace_build
+    source_host_ros
+    source_workspace
+    exec ros2 service call /cmd_vel_to_px4/request_posctl \
+      std_srvs/srv/Trigger '{}'
+    ;;
+
+  sim-pid-enable|sim-pid-disable)
+    require_workspace_build
+    source_host_ros
+    source_workspace
+    pid_value=false
+    if [[ "$command" == "sim-pid-enable" ]]; then
+      pid_value=true
+    fi
+    exec ros2 service call /aruco_landing_pid/enable std_srvs/srv/SetBool \
+      "{data: $pid_value}"
+    ;;
+
+  sim-landing-start)
+    require_workspace_build
+    source_host_ros
+    source_workspace
+    exec ros2 service call /aruco_landing_pid/start_landing \
+      std_srvs/srv/Trigger '{}'
+    ;;
+
+  sim-landing-abort)
+    require_workspace_build
+    source_host_ros
+    source_workspace
+    exec ros2 service call /aruco_landing_pid/abort \
+      std_srvs/srv/Trigger '{}'
+    ;;
+
+  sim-landing-record)
+    require_workspace_build
+    source_host_ros
+    source_workspace
+    record_root="$WORKSPACE_DIR/artifacts/gazebo_aruco_landing"
+    mkdir -p "$record_root"
+    record_path="$record_root/landing_$(date +%Y%m%d_%H%M%S)"
+    echo "Recording to: $record_path"
+    image_topics=()
+    if [[ "${UAV_RECORD_IMAGES:-0}" == "1" ]]; then
+      image_topics=(/camera/down/image_raw)
+      echo "Recording raw camera images; monitor available disk space."
+    fi
+    exec ros2 bag record -o "$record_path" \
+      "${image_topics[@]}" /uav/sim/clock \
+      /camera/down/camera_info \
+      /uav/aruco/target_pose /uav/aruco/secondary_pose /uav/aruco/status \
+      /uav/aruco/landing_state /uav/aruco/landing_status \
+      /aruco_land/cmd_vel \
+      /fmu/out/vehicle_status_v1 \
+      /fmu/out/vehicle_local_position_v1 \
+      /fmu/out/vehicle_attitude \
+      /fmu/out/vehicle_land_detected \
+      /fmu/out/vehicle_command_ack \
+      /fmu/in/offboard_control_mode \
+      /fmu/in/trajectory_setpoint \
+      /fmu/in/vehicle_command
+    ;;
+
+  sim-moving-gazebo)
+    exec env UAV_SIM_WORLD=aruco_moving_landing "$0" sim-gazebo
+    ;;
+
+  sim-moving-px4)
+    exec env PX4_UXRCE_DDS_PORT=8890 UAV_SIM_WORLD=aruco_moving_landing \
+      "$0" sim-px4
+    ;;
+
+  sim-moving-stack)
+    # A user-site NumPy 2 breaks the system ROS and plotting modules.
+    export PYTHONNOUSERSITE=1
+    require_workspace_build
+    source_host_ros
+    source_workspace
+    exec ros2 launch "$SIMULATION_PACKAGE" sim_aruco_moving.launch.py \
+      "filter_model:=${UAV_FILTER:-cv}" \
+      "platform_speed:=${UAV_UGV_SPEED:-0.5}" \
+      "platform_path:=${UAV_UGV_PATH:-straight}"
+    ;;
+
+  sim-follow-enable|sim-follow-disable)
+    require_workspace_build
+    source_host_ros
+    source_workspace
+    follow_value=false
+    if [[ "$command" == "sim-follow-enable" ]]; then
+      follow_value=true
+    fi
+    exec ros2 service call /aruco_follow/enable std_srvs/srv/SetBool \
+      "{data: $follow_value}"
+    ;;
+
+  sim-follow-start|sim-follow-land|sim-follow-abort|sim-ugv-start|sim-ugv-stop)
+    require_workspace_build
+    source_host_ros
+    source_workspace
+    case "$command" in
+      sim-follow-start) service=/aruco_follow/start_following ;;
+      sim-follow-land) service=/aruco_follow/start_landing ;;
+      sim-follow-abort) service=/aruco_follow/abort ;;
+      sim-ugv-start) service=/platform_driver/start ;;
+      *) service=/platform_driver/stop ;;
+    esac
+    exec ros2 service call "$service" std_srvs/srv/Trigger '{}'
+    ;;
+
+  sim-moving-experiments)
+    # A user-site NumPy 2 breaks the system ROS and plotting modules.
+    export PYTHONNOUSERSITE=1
+    require_workspace_build
+    require_px4_sitl
+    source_host_ros
+    source_workspace
+    exec /usr/bin/python3 -u tools/sitl_experiments/run_moving.py "${@:2}"
+    ;;
+
+  sim-moving-record)
+    # Read-only recorder for a manual run; publishes nothing.
+    export PYTHONNOUSERSITE=1
+    require_workspace_build
+    source_host_ros
+    source_workspace
+    mkdir -p artifacts/moving_platform/live
+    exec /usr/bin/python3 -u tools/sitl_experiments/record_live.py \
+      --output "artifacts/moving_platform/live/live_$(date +%H%M%S).csv" \
+      "${@:2}"
+    ;;
+
+  sim-moving-plot)
+    export PYTHONNOUSERSITE=1
+    exec /usr/bin/python3 -u tools/sitl_experiments/plot_live.py "${@:2}"
+    ;;
+
+  sim-moving-report)
+    # A user-site NumPy 2 breaks the system ROS and plotting modules.
+    export PYTHONNOUSERSITE=1
+    require_workspace_build
+    source_host_ros
+    source_workspace
+    exec /usr/bin/python3 -u tools/sitl_experiments/report_moving.py "${@:2}"
     ;;
 
   unit-test)

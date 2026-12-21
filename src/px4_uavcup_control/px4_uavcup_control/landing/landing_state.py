@@ -12,6 +12,8 @@ class LandingState(str, Enum):
     LOCK = 'lock'
     VISUAL_APPROACH = 'visual_approach'
     BLIND_FINAL_DESCENT = 'blind_final_descent'
+    VISUAL_FINAL_DESCENT = 'visual_final_descent'
+    PX4_LAND = 'px4_land'
     COMPLETE = 'complete'
     ABORT = 'abort'
 
@@ -47,8 +49,29 @@ def uses_marker(state: LandingState) -> bool:
     )
 
 
+def can_switch_to_secondary(distance_m: float, threshold_m: float,
+                            fresh_frames: int, required_frames: int,
+                            age_s: float, maximum_age_s: float) -> bool:
+    """Switch only with a near primary marker and confirmed fresh secondary."""
+    return (math.isfinite(distance_m) and distance_m > 0
+            and distance_m <= threshold_m
+            and fresh_frames >= required_frames > 0
+            and math.isfinite(age_s) and 0 <= age_s <= maximum_age_s)
+
+
 def publishes_command(state: LandingState) -> bool:
     return state is not LandingState.IDLE
+
+
+def can_start_landing(enabled: bool, state: LandingState) -> bool:
+    """Require an enabled controller and a non-active session to start."""
+    if not enabled:
+        return False
+    return state in (
+        LandingState.IDLE,
+        LandingState.ABORT,
+        LandingState.COMPLETE,
+    )
 
 
 def approach_height_m(

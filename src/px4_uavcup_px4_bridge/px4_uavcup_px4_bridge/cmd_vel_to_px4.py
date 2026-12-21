@@ -88,6 +88,31 @@ def ros_yaw_rate_to_ned(yaw_rate_enu: float) -> float:
     return -yaw_rate_enu
 
 
+PX4_FORCE_ARM_DISARM_MAGIC = 21196.0
+
+
+def force_disarm_allowed(profile_allows: bool, enabled: bool) -> bool:
+    return bool(profile_allows and enabled)
+
+
+def land_request_allowed(enabled: bool, latched: bool, armed: bool,
+                         nav_state: int, position_valid: bool) -> bool:
+    """Gate PX4 Land on a currently controlled, armed Offboard descent."""
+    return (enabled and latched and armed and position_valid
+            and nav_state == VehicleStatus.NAVIGATION_STATE_OFFBOARD)
+
+
+def offboard_setpoints_allowed(nav_state: Optional[int]) -> bool:
+    """Stop Offboard setpoints once PX4 runs AUTO_LAND.
+
+    /fmu/in/trajectory_setpoint is the same uORB topic that PX4 Land writes.
+    Interleaving the adapter hold setpoint with Land's descent setpoint makes
+    MulticopterLandDetector toggle in_descend/low_throttle, so landed never
+    triggers (SITL bag landing_20261206_215633).
+    """
+    return nav_state != VehicleStatus.NAVIGATION_STATE_AUTO_LAND
+
+
 def integrate_altitude_target(
     target_z_ned: float,
     velocity_up: float,
@@ -185,7 +210,7 @@ class CmdVelToPx4(Node):
 
         self.declare_parameter('cmd_vel_topic', '/cmd_vel')
         self.declare_parameter(
-            'local_position_topic', '/fmu/out/vehicle_local_position')
+            'local_position_topic', '/fmu/out/vehicle_local_position_v1')
         self.declare_parameter(
             'attitude_topic', '/fmu/out/vehicle_attitude')
         self.declare_parameter(
@@ -199,6 +224,8 @@ class CmdVelToPx4(Node):
         self.declare_parameter('max_xy_accel_m_s2', 0.3)
         self.declare_parameter('max_yaw_accel_rad_s2', 0.5)
         self.declare_parameter('allow_vertical_cmd_vel', False)
+        # Simulation only: PX4 does not report landed on a moving deck.
+        self.declare_parameter('allow_force_disarm', False)
         self.declare_parameter('minimum_target_altitude_m', 0.20)
         self.declare_parameter('maximum_target_altitude_m', 3.0)
         self.declare_parameter('max_vertical_speed_m_s', 0.20)
@@ -218,6 +245,8 @@ class CmdVelToPx4(Node):
             self.get_parameter('max_xy_accel_m_s2').value)
         self._max_yaw_accel = float(
             self.get_parameter('max_yaw_accel_rad_s2').value)
+        self._allow_force_disarm = bool(
+            self.get_parameter('allow_force_disarm').value)
         self._allow_vertical = bool(
             self.get_parameter('allow_vertical_cmd_vel').value)
         self._minimum_altitude = float(
@@ -323,11 +352,15 @@ class CmdVelToPx4(Node):
         self.create_service(
             Trigger, '~/request_posctl', self._on_request_posctl)
         self.create_service(
+            Trigger, '~/request_land', self._on_request_land)
+        self.create_service(
             Trigger, '~/latch_xy_yaw', self._on_latch_xy_yaw)
         self.create_service(
             Trigger, '~/release_xy_yaw', self._on_release_xy_yaw)
         self.create_service(
             Trigger, '~/request_disarm', self._on_request_disarm)
+        self.create_service(
+            Trigger, '~/request_force_disarm', self._on_request_force_disarm)
 
         period = 1.0 / self._publish_rate_hz
         self.create_timer(period, self._publish)
@@ -464,12 +497,12 @@ class CmdVelToPx4(Node):
 
     def _publish_vehicle_command(
             self, command_id: int, param1: float = 0.0,
-            param2: float = 0.0) -> None:
+            param2: float = 0.0, param3: float = 0.0) -> None:
         command = VehicleCommand()
         command.timestamp = self._now_us()
         command.param1 = float(param1)
         command.param2 = float(param2)
-        command.param3 = 0.0
+        command.param3 = float(param3)
         command.param4 = 0.0
         command.param5 = 0.0
         command.param6 = 0.0
@@ -588,6 +621,31 @@ class CmdVelToPx4(Node):
         self.get_logger().warning(response.message)
         return response
 
+    def _on_request_land(
+        self,
+        request: Trigger.Request,
+        response: Trigger.Response,
+    ) -> Trigger.Response:
+        del request
+        status = self._vehicle_status
+        if (status is None or not land_request_allowed(
+                self._enabled, self._xy_yaw_latched,
+                status.arming_state == VehicleStatus.ARMING_STATE_ARMED,
+                int(status.nav_state), self._position_is_valid())):
+            response.success = False
+            response.message = (
+                'Land requires armed Offboard, enabled adapter, latched '
+                'XY/yaw and valid local position')
+            return response
+        # Same AUTO/LAND custom-mode request used by QGC; the PID checks
+        # NAVIGATION_STATE_AUTO_LAND before treating the handoff as accepted.
+        self._publish_vehicle_command(
+            VehicleCommand.VEHICLE_CMD_DO_SET_MODE, 209.0, 4.0, 6.0)
+        response.success = True
+        response.message = 'PX4 Land mode requested; verify nav_state=18'
+        self.get_logger().warning(response.message)
+        return response
+
     def _on_latch_xy_yaw(
         self,
         request: Trigger.Request,
@@ -646,6 +704,25 @@ class CmdVelToPx4(Node):
         self.get_logger().warning(response.message)
         return response
 
+    def _on_request_force_disarm(
+        self,
+        request: Trigger.Request,
+        response: Trigger.Response,
+    ) -> Trigger.Response:
+        """Disarm without PX4 landed=true; off unless a SITL profile allows."""
+        del request
+        if not force_disarm_allowed(self._allow_force_disarm, self._enabled):
+            response.success = False
+            response.message = 'force disarm is not allowed in this profile'
+            return response
+        self._publish_vehicle_command(
+            VehicleCommand.VEHICLE_CMD_COMPONENT_ARM_DISARM, 0.0,
+            PX4_FORCE_ARM_DISARM_MAGIC)
+        response.success = True
+        response.message = 'force disarm published (simulation profile)'
+        self.get_logger().warning(response.message)
+        return response
+
     def _zero_motion(self) -> None:
         self._target_forward = 0.0
         self._target_left = 0.0
@@ -684,6 +761,14 @@ class CmdVelToPx4(Node):
 
     def _publish(self) -> None:
         if not self._enabled:
+            return
+        status = self._vehicle_status
+        if not offboard_setpoints_allowed(
+                None if status is None else int(status.nav_state)):
+            self.get_logger().info(
+                'PX4 AUTO_LAND active; Offboard setpoints paused',
+                throttle_duration_sec=5.0,
+            )
             return
 
         position = self._local_position

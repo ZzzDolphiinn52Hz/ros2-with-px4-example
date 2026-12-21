@@ -1,0 +1,130 @@
+% !TeX root = ../Baocao.tex
+% Trang "Nhiệm vụ đồ án" theo mẫu của Khoa, đặt trước đề cương chi tiết.
+\clearpage
+\newgeometry{left=25mm,right=15mm,top=20mm,bottom=15mm}
+\thispagestyle{empty}
+\begingroup
+\pagestyle{empty}
+\setstretch{1}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0pt}
+\fontsize{12}{15}\selectfont
+
+\noindent
+\begin{minipage}[t]{0.42\textwidth}
+  \centering
+  ĐẠI HỌC QUỐC GIA TP.HCM\par
+  \textbf{TRƯỜNG ĐẠI HỌC BÁCH KHOA}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.56\textwidth}
+  \centering
+  \textbf{CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM}\par
+  \textbf{Độc Lập -- Tự Do -- Hạnh Phúc}
+\end{minipage}
+
+\vspace{9mm}
+
+% Các khối bảng xếp sát nhau, cùng bề rộng \linewidth.
+\begingroup
+\offinterlineskip
+\renewcommand{\arraystretch}{1.3}
+\setlength{\tabcolsep}{4pt}
+
+\noindent\begin{tabularx}{\linewidth}{|>{\centering\arraybackslash}p{48mm}|>{\centering\arraybackslash}X|}
+\hline
+\multirow{2}{=}{\centering\textbf{KHOA ĐIỆN -- ĐIỆN TỬ}} & {\fontsize{15}{20}\selectfont\textbf{NHIỆM VỤ ĐỒ ÁN}} \\
+\cline{2-2}
+ & {\fontsize{10}{13}\selectfont\textit{(Chú ý: sinh viên phải dán tờ này vào trang thứ nhất của bản thuyết minh)}} \\
+\hline
+\end{tabularx}\par
+
+\noindent\begin{tabularx}{\linewidth}{|X|}
+{\fontsize{6}{7}\selectfont\strut} \\
+\hline
+\end{tabularx}\par
+
+\noindent\begin{tabularx}{\linewidth}{|p{4mm}|p{30mm}|X|p{16mm}|p{34mm}|}
+ & \textbf{HỌ VÀ TÊN:} & NGUYỄN VĂN TUẤN ANH & \textbf{MSSV:} & 2310131 \\
+\cline{2-5}
+ & \textbf{NGÀNH:} & Kỹ thuật Điều khiển và Tự động hóa & \textbf{LỚP:} & DD23TTN \\
+\hline
+\end{tabularx}\par
+
+\noindent\begin{tabularx}{\linewidth}{|X|}
+{\fontsize{6}{7}\selectfont\strut} \\
+\hline
+\end{tabularx}\par
+
+\noindent\begin{tabularx}{\linewidth}{|p{4mm}|X|}
+\textbf{1.} & \textbf{Đầu đề đồ án:} \\
+\hline
+ & Thiết kế drone tự động hạ cánh và gắp hàng bằng mã ArUco trên vật thể cố định và di động. \\
+\hline
+\textbf{2.} & \textbf{Nhiệm vụ (yêu cầu về nội dung và số liệu ban đầu):} \\
+\hline
+\end{tabularx}\par
+
+\noindent\begin{tabularx}{\linewidth}{|p{4mm}|>{\centering\arraybackslash}p{4mm}|X|}
+ & -- & Tính toán, thiết kế phần cứng UAV quadrotor khung S500 và cơ cấu gripper dùng servo; tải trọng mục tiêu $1$~kg, hộp hàng $15\times10\times10$~cm. \\
+\cline{2-3}
+ & -- & Xây dựng hệ thống định vị tương đối bằng mã ArUco: hiệu chuẩn camera nhìn xuống, phát hiện marker, ước lượng vị trí và hướng trên Raspberry Pi~5. \\
+\cline{2-3}
+ & -- & Xây dựng bộ điều khiển hạ cánh PID và máy trạng thái hạ cánh -- gắp hàng -- cất cánh; kết nối PX4 qua uXRCE-DDS với ROS~2 ở chế độ Offboard. \\
+\cline{2-3}
+ & -- & Mô phỏng PX4 SITL -- Gazebo để kiểm tra logic; mở rộng hạ cánh trên xe tự hành mặt đất chạy $0{,}5$--$1{,}5$~m/s với bộ lọc Kalman (KF, EKF). \\
+\cline{2-3}
+ & -- & Kiểm thử và đánh giá: mục tiêu sai số hạ cánh dưới $10$~cm, tỉ lệ hạ cánh đạt trên $90\%$, chuỗi hạ cánh -- gắp hàng -- cất cánh đạt trên $80\%$. \\
+\hline
+\end{tabularx}\par
+
+\noindent\begin{tabularx}{\linewidth}{|p{4mm}|p{62mm}|X|}
+\textbf{3.} & \textbf{Ngày giao nhiệm vụ đồ án:} & 01/09/2026 \\
+\hline
+\textbf{4.} & \textbf{Ngày hoàn thành nhiệm vụ:} & 18/12/2026 \\
+\hline
+\end{tabularx}\par
+
+\noindent\begin{tabularx}{\linewidth}{|p{4mm}|X|p{38mm}|}
+\textbf{5.} & \textbf{Họ và tên người hướng dẫn:} & \textbf{Phần hướng dẫn:} \\
+\hline
+\end{tabularx}\par
+
+\noindent\begin{tabularx}{\linewidth}{|p{4mm}|X|p{52mm}|>{\centering\arraybackslash}p{38mm}|}
+ -- & PGS. TS Nguyễn Tấn Lũy & Khoa Điện -- Điện tử & $100\%$ \\
+\hline
+\end{tabularx}\par
+
+\noindent\begin{tabularx}{\linewidth}{|X|}
+{\fontsize{6}{7}\selectfont\strut} \\
+\hline
+Nội dung và yêu cầu Đồ án đã được thông qua Chủ trì ngành. \\
+\hline
+\end{tabularx}\par
+\endgroup
+
+\vspace{11mm}
+\noindent\makebox[0.48\textwidth]{\textit{Ngày ........ tháng ........ năm ............}}\par
+\noindent
+\begin{minipage}[t]{0.48\textwidth}
+  \centering
+  \textbf{CHỦ TRÌ NGÀNH}\par
+  \textit{(Ký và ghi rõ họ tên)}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.48\textwidth}
+  \centering
+  \textbf{GIẢNG VIÊN HƯỚNG DẪN}\par
+  \textit{(Ký và ghi rõ họ tên)}
+\end{minipage}
+
+\vfill
+\textbf{PHẦN DÀNH CHO KHOA}\par
+\vspace{2mm}
+Người duyệt (chấm sơ bộ):\par
+Đơn vị:\par
+Ngày bảo vệ:\par
+Điểm tổng kết:\par
+Nơi lưu trữ:\par
+
+\clearpage
+\endgroup
+\restoregeometry
